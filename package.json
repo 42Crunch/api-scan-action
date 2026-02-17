@@ -1,0 +1,26 @@
+{
+  "name": "api-security-scan-action",
+  "version": "0.0.0",
+  "description": "Performs API contract security scan to get a detailed analysis of the possible vulnerabilities and other issues in the API contract.",
+  "main": "index.mjs",
+  "type": "module",
+  "scripts": {
+    "build": "tsc"
+  },
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/42Crunch/api-security-scan-action.git"
+  },
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "@actions/core": "^3.0.0",
+    "@octokit/core": "^7.0.6",
+    "@xliic/cicd-core-node": "7.3.0",
+    "got": "^14.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.11",
+    "typescript": "^5.5.0"
+  }
+}
