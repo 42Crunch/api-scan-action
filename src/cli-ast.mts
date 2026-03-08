@@ -52,7 +52,8 @@ export function getCliFilename(): string {
 export async function readManifest(
   repository: string,
 ): Promise<CliAstManifest> {
-  const url = new URL("42c-ast-manifest.json", repository).toString();
+  const base = repository.endsWith("/") ? repository : repository + "/";
+  const url = new URL("42c-ast-manifest.json", base).toString();
   return got(url).json<CliAstManifest>();
 }
 

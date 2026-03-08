@@ -71,6 +71,9 @@ function env(name: string): string {
 
   console.log(`Root directory: ${rootDir}`);
 
-  const update = await getCliUpdate("https://repo.42crunch.com/downloads", "0.0.0");
+  const update = await getCliUpdate(
+    "https://repo.42crunch.com/downloads",
+    "0.0.0",
+  );
   console.log(update);
 })();
