@@ -5,6 +5,7 @@
 
 import { extname, resolve } from "path";
 import * as core from "@actions/core";
+import { getCliUpdate } from "./cli-ast.mjs";
 import { audit } from "@xliic/cicd-core-node";
 import type { Logger, Reference, SharingType } from "@xliic/cicd-core-node";
 import { existsSync, writeFileSync } from "fs";
@@ -69,4 +70,7 @@ function env(name: string): string {
   const rootDir = resolve(process.cwd(), rootDirectory || ".");
 
   console.log(`Root directory: ${rootDir}`);
+
+  const update = await getCliUpdate("https://repo.42crunch.com/downloads", "0.0.0");
+  console.log(update);
 })();

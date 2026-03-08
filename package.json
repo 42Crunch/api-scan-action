@@ -17,10 +17,12 @@
     "@actions/core": "^3.0.0",
     "@octokit/core": "^7.0.6",
     "@xliic/cicd-core-node": "7.3.0",
-    "got": "^14.6.6"
+    "got": "^14.6.6",
+    "semver": "^7.7.4"
   },
   "devDependencies": {
     "@types/node": "^20.14.11",
+    "@types/semver": "^7.7.1",
     "typescript": "^5.5.0"
   }
 }
