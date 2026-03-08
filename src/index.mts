@@ -5,7 +5,7 @@
 
 import { extname, resolve } from "path";
 import * as core from "@actions/core";
-import { getCliUpdate, downloadAndCacheCli } from "./cli-ast.mjs";
+import { getCliUpdate, downloadAndCacheCli, findInstalledCli, type CliCacheConfig } from "./cli-ast.mjs";
 import { runCli } from "./main.mjs";
 import { audit } from "@xliic/cicd-core-node";
 import type { Logger, Reference, SharingType } from "@xliic/cicd-core-node";
@@ -58,6 +58,13 @@ function env(name: string): string {
   return process.env[name]!;
 }
 
+function cliCacheConfig(): CliCacheConfig {
+  return {
+    toolCache: env("RUNNER_TOOL_CACHE"),
+    temp: env("RUNNER_TEMP"),
+  };
+}
+
 (async () => {
   const apiToken = core.getInput("api-token", { required: false });
   const userAgent = `GithubAction-CICD/2.0`;
@@ -73,13 +80,23 @@ function env(name: string): string {
   console.log(`Root directory: ${rootDir}`);
 
   const log = logger(logLevel);
+  const cache = cliCacheConfig();
+
+  const installed = await findInstalledCli(cache);
+  const currentVersion = installed?.version ?? "0.0.0";
 
   const update = await getCliUpdate(
     "https://repo.42crunch.com/downloads",
-    "0.0.0",
+    currentVersion,
   );
+
   if (update) {
-    const cliPath = await downloadAndCacheCli(update, log);
+    const cliPath = await downloadAndCacheCli(update, log, cache);
     await runCli({ location: cliPath }, log);
+  } else if (installed) {
+    log.info(`Using cached 42c-ast ${installed.version}`);
+    await runCli({ location: installed.location }, log);
+  } else {
+    throw new Error("No 42c-ast binary available and no update found");
   }
 })();

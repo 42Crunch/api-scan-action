@@ -4,13 +4,14 @@
 */
 
 import { createHash } from "crypto";
-import { createWriteStream, existsSync, writeFileSync, chmodSync } from "fs";
+import { createWriteStream } from "fs";
+import { access, chmod, readdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { pipeline } from "stream/promises";
 import * as io from "@actions/io";
 import type { Logger } from "@xliic/cicd-core-node";
 import got from "got";
-import { gt } from "semver";
+import { gt, valid } from "semver";
 
 export type CliAstPlatform =
   | "windows-amd64"
@@ -28,6 +29,11 @@ export type CliAstManifestEntry = {
 };
 
 export type CliAstManifest = CliAstManifestEntry[];
+
+export type CliCacheConfig = {
+  toolCache: string;
+  temp: string;
+};
 
 export function getCliAstPlatform(): CliAstPlatform | undefined {
   const platform = process.platform;
@@ -80,40 +86,71 @@ export async function getCliUpdate(
   return gt(entry.version, currentVersion) ? entry : undefined;
 }
 
-export function findCachedCli(version: string, arch: string): string {
-  const toolCache = process.env["RUNNER_TOOL_CACHE"];
-  if (!toolCache) {
-    return "";
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
   }
+}
 
+export async function findCachedCli(
+  version: string,
+  arch: string,
+  cache: CliCacheConfig,
+): Promise<string> {
   const filename = getCliFilename();
-  const binaryPath = join(toolCache, "42c-ast", version, arch, filename);
-  const markerPath = join(toolCache, "42c-ast", version, arch, ".complete");
+  const binaryPath = join(cache.toolCache, "42c-ast", version, arch, filename);
+  const markerPath = join(cache.toolCache, "42c-ast", version, arch, ".complete");
 
-  if (existsSync(binaryPath) && existsSync(markerPath)) {
+  if ((await fileExists(binaryPath)) && (await fileExists(markerPath))) {
     return binaryPath;
   }
 
   return "";
 }
 
+export type InstalledCli = {
+  version: string;
+  location: string;
+};
+
+export async function findInstalledCli(
+  cache: CliCacheConfig,
+): Promise<InstalledCli | undefined> {
+  const platform = getCliAstPlatform();
+  if (!platform) {
+    return undefined;
+  }
+
+  const baseDir = join(cache.toolCache, "42c-ast");
+  if (!(await fileExists(baseDir))) {
+    return undefined;
+  }
+
+  const versions = (await readdir(baseDir))
+    .filter((v) => valid(v) !== null)
+    .sort((a, b) => (gt(a, b) ? -1 : 1));
+
+  for (const version of versions) {
+    const location = await findCachedCli(version, platform, cache);
+    if (location) {
+      return { version, location };
+    }
+  }
+
+  return undefined;
+}
+
 export async function downloadAndCacheCli(
   manifest: CliAstManifestEntry,
   logger: Logger,
+  cache: CliCacheConfig,
 ): Promise<string> {
-  const runnerTemp = process.env["RUNNER_TEMP"];
-  if (!runnerTemp) {
-    throw new Error("RUNNER_TEMP environment variable is not set");
-  }
-
-  const toolCache = process.env["RUNNER_TOOL_CACHE"];
-  if (!toolCache) {
-    throw new Error("RUNNER_TOOL_CACHE environment variable is not set");
-  }
-
   const filename = getCliFilename();
   const tempPath = join(
-    runnerTemp,
+    cache.temp,
     `42c-ast-${manifest.version}-${Date.now()}`,
   );
 
@@ -143,7 +180,7 @@ export async function downloadAndCacheCli(
   }
 
   const destDir = join(
-    toolCache,
+    cache.toolCache,
     "42c-ast",
     manifest.version,
     manifest.architecture,
@@ -154,10 +191,10 @@ export async function downloadAndCacheCli(
   await io.cp(tempPath, destPath, { force: true });
 
   if (process.platform !== "win32") {
-    chmodSync(destPath, 0o755);
+    await chmod(destPath, 0o755);
   }
 
-  writeFileSync(join(destDir, ".complete"), "");
+  await writeFile(join(destDir, ".complete"), "");
 
   logger.info(`42c-ast ${manifest.version} installed to ${destPath}`);
 
@@ -168,6 +205,7 @@ export async function ensureCliInstalled(
   repository: string,
   currentVersion: string,
   logger: Logger,
+  cache: CliCacheConfig,
 ): Promise<string> {
   const platform = getCliAstPlatform();
   if (!platform) {
@@ -176,7 +214,7 @@ export async function ensureCliInstalled(
     );
   }
 
-  const cached = findCachedCli(currentVersion, platform);
+  const cached = await findCachedCli(currentVersion, platform, cache);
   if (cached) {
     logger.info(`Using cached 42c-ast ${currentVersion} at ${cached}`);
     return cached;
@@ -189,5 +227,5 @@ export async function ensureCliInstalled(
     );
   }
 
-  return downloadAndCacheCli(update, logger);
+  return downloadAndCacheCli(update, logger, cache);
 }
