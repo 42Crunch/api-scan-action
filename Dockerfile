@@ -7,7 +7,9 @@ FROM node:22-alpine3.21
 ENV NODE_ENV=production
 RUN apk add --no-cache tini
 
-RUN mkdir /action
+
+RUN mkdir /action && chown node:node /action
+USER node
 COPY --from=builder /build/package.json /action
 COPY --from=builder /build/node_modules /action/node_modules
 COPY --from=builder /build/dist /action/dist

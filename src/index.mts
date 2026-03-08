@@ -3,13 +3,16 @@
  Licensed under the GNU Affero General Public License version 3. See LICENSE.txt in the project root for license information.
 */
 
-import { extname, resolve } from "path";
+import { join, resolve } from "path";
 import * as core from "@actions/core";
-import { getCliUpdate, downloadAndCacheCli, findInstalledCli, type CliCacheConfig } from "./cli-ast.mjs";
+import {
+  getCliUpdate,
+  downloadAndCacheCli,
+  findInstalledCli,
+  type CliCacheConfig,
+} from "./cli-ast.mjs";
 import { runCli } from "./main.mjs";
-import { audit } from "@xliic/cicd-core-node";
-import type { Logger, Reference, SharingType } from "@xliic/cicd-core-node";
-import { existsSync, writeFileSync } from "fs";
+import type { Logger } from "@xliic/cicd-core-node";
 
 function logger(levelName: string): Logger {
   const levels = {
@@ -60,7 +63,7 @@ function env(name: string): string {
 
 function cliCacheConfig(): CliCacheConfig {
   return {
-    toolCache: env("RUNNER_TOOL_CACHE"),
+    toolCache: join(env("GITHUB_WORKSPACE"), ".42crunch"),
     temp: env("RUNNER_TEMP"),
   };
 }
