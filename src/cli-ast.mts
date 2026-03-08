@@ -7,8 +7,8 @@ import { createHash } from "crypto";
 import { createWriteStream, existsSync, writeFileSync, chmodSync } from "fs";
 import { join } from "path";
 import { pipeline } from "stream/promises";
-import * as core from "@actions/core";
 import * as io from "@actions/io";
+import type { Logger } from "@xliic/cicd-core-node";
 import got from "got";
 import { gt } from "semver";
 
@@ -99,6 +99,7 @@ export function findCachedCli(version: string, arch: string): string {
 
 export async function downloadAndCacheCli(
   manifest: CliAstManifestEntry,
+  logger: Logger,
 ): Promise<string> {
   const runnerTemp = process.env["RUNNER_TEMP"];
   if (!runnerTemp) {
@@ -116,7 +117,7 @@ export async function downloadAndCacheCli(
     `42c-ast-${manifest.version}-${Date.now()}`,
   );
 
-  core.info(
+  logger.info(
     `Downloading 42c-ast ${manifest.version} from ${manifest.downloadUrl}`,
   );
 
@@ -158,7 +159,7 @@ export async function downloadAndCacheCli(
 
   writeFileSync(join(destDir, ".complete"), "");
 
-  core.info(`42c-ast ${manifest.version} installed to ${destPath}`);
+  logger.info(`42c-ast ${manifest.version} installed to ${destPath}`);
 
   return destPath;
 }
@@ -166,6 +167,7 @@ export async function downloadAndCacheCli(
 export async function ensureCliInstalled(
   repository: string,
   currentVersion: string,
+  logger: Logger,
 ): Promise<string> {
   const platform = getCliAstPlatform();
   if (!platform) {
@@ -176,7 +178,7 @@ export async function ensureCliInstalled(
 
   const cached = findCachedCli(currentVersion, platform);
   if (cached) {
-    core.info(`Using cached 42c-ast ${currentVersion} at ${cached}`);
+    logger.info(`Using cached 42c-ast ${currentVersion} at ${cached}`);
     return cached;
   }
 
@@ -187,5 +189,5 @@ export async function ensureCliInstalled(
     );
   }
 
-  return downloadAndCacheCli(update);
+  return downloadAndCacheCli(update, logger);
 }

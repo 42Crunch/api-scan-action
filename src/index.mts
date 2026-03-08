@@ -5,7 +5,8 @@
 
 import { extname, resolve } from "path";
 import * as core from "@actions/core";
-import { getCliUpdate } from "./cli-ast.mjs";
+import { getCliUpdate, downloadAndCacheCli } from "./cli-ast.mjs";
+import { runCli } from "./main.mjs";
 import { audit } from "@xliic/cicd-core-node";
 import type { Logger, Reference, SharingType } from "@xliic/cicd-core-node";
 import { existsSync, writeFileSync } from "fs";
@@ -71,9 +72,14 @@ function env(name: string): string {
 
   console.log(`Root directory: ${rootDir}`);
 
+  const log = logger(logLevel);
+
   const update = await getCliUpdate(
     "https://repo.42crunch.com/downloads",
     "0.0.0",
   );
-  console.log(update);
+  if (update) {
+    const cliPath = await downloadAndCacheCli(update, log);
+    await runCli({ location: cliPath }, log);
+  }
 })();
