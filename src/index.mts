@@ -80,10 +80,10 @@ function cliCacheConfig(): CliCacheConfig {
 
   const rootDir = resolve(process.cwd(), rootDirectory || ".");
 
-  console.log(`Root directory: ${rootDir}`);
-
   const log = logger(logLevel);
   const cache = cliCacheConfig();
+
+  console.log(`Root directory: ${rootDir} ${cache}`);
 
   const installed = await findInstalledCli(cache);
   const currentVersion = installed?.version ?? "0.0.0";
