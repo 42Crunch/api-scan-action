@@ -13,6 +13,6 @@ runs:
   image: "../Dockerfile"
   entrypoint: '/sbin/tini'
   args:
-    - --'
+    - '--'
     - 'node'
     - '/action/dist/install.mjs'
