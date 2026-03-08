@@ -56,29 +56,6 @@ function env(name: string): string {
   return process.env[name]!;
 }
 
-function getReference(): Reference | undefined {
-  const BRANCH_PREFIX = "refs/heads/";
-  const TAG_PREFIX = "refs/tags/";
-  const PR_PREFIX = "refs/pull/";
-  const ref = env("GITHUB_REF");
-
-  if (ref.startsWith(BRANCH_PREFIX)) {
-    const branch = ref.substring(BRANCH_PREFIX.length);
-    return { branch };
-  }
-
-  if (ref.startsWith(TAG_PREFIX)) {
-    const tag = ref.substring(TAG_PREFIX.length);
-    return { tag };
-  }
-
-  if (ref.startsWith(PR_PREFIX)) {
-    const pr = ref.substring(PR_PREFIX.length, ref.length - "/merge".length);
-    const targetBranch = env("GITHUB_BASE_REF");
-    return { pr: { id: pr, target: targetBranch } };
-  }
-}
-
 (async () => {
   const apiToken = core.getInput("api-token", { required: false });
   const userAgent = `GithubAction-CICD/2.0`;
@@ -89,13 +66,7 @@ function getReference(): Reference | undefined {
     required: false,
   });
 
-  const reference = getReference();
-  if (!reference) {
-    core.setFailed("Unable to get the branch/tag/PR name");
-    return;
-  }
-
   const rootDir = resolve(process.cwd(), rootDirectory || ".");
 
-  console.log(`Reference: ${JSON.stringify(reference)}`);
+  console.log(`Root directory: ${rootDir}`);
 })();
