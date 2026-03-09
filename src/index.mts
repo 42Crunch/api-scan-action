@@ -9,7 +9,7 @@ import {
   getCliUpdate,
   downloadAndCacheCli,
   findInstalledCli,
-  type CliCacheConfig,
+  type CliInstallConfig,
 } from "./cli-ast.mjs";
 import { runCli } from "./main.mjs";
 import type { Logger } from "@xliic/cicd-core-node";
@@ -61,9 +61,9 @@ function env(name: string): string {
   return process.env[name]!;
 }
 
-function cliCacheConfig(): CliCacheConfig {
+function cliInstallConfig(): CliInstallConfig {
   return {
-    toolCache: join(env("GITHUB_WORKSPACE"), ".42crunch"),
+    location: join(env("GITHUB_WORKSPACE"), ".42crunch", "versions"),
     temp: env("RUNNER_TEMP"),
   };
 }
@@ -81,11 +81,11 @@ function cliCacheConfig(): CliCacheConfig {
   const rootDir = resolve(process.cwd(), rootDirectory || ".");
 
   const log = logger(logLevel);
-  const cache = cliCacheConfig();
+  const config = cliInstallConfig();
 
-  console.log(`Root directory: ${rootDir} ${cache.temp} ${cache.toolCache}`);
+  console.log(`Root directory: ${rootDir} ${config.temp} ${config.location}`);
 
-  const installed = await findInstalledCli(cache);
+  const installed = await findInstalledCli(config);
   const currentVersion = installed?.version ?? "0.0.0";
 
   const update = await getCliUpdate(
@@ -94,7 +94,7 @@ function cliCacheConfig(): CliCacheConfig {
   );
 
   if (update) {
-    const cliPath = await downloadAndCacheCli(update, log, cache);
+    const cliPath = await downloadAndCacheCli(update, log, config);
     await runCli({ location: cliPath }, log);
   } else if (installed) {
     log.info(`Using cached 42c-ast ${installed.version}`);
