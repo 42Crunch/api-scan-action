@@ -3,13 +3,13 @@
  Licensed under the GNU Affero General Public License version 3. See LICENSE.txt in the project root for license information.
 */
 
-import { join, resolve } from "path";
+import { join } from "path";
 import * as core from "@actions/core";
 import {
   getCliUpdate,
   downloadAndCacheCli,
   findInstalledCli,
-  type CliCacheConfig,
+  CliInstallConfig,
 } from "./cli-ast.mjs";
 import { runCli } from "./main.mjs";
 import type { Logger } from "@xliic/cicd-core-node";
@@ -61,9 +61,9 @@ function env(name: string): string {
   return process.env[name]!;
 }
 
-function cliCacheConfig(): CliCacheConfig {
+function cliInstallConfig(): CliInstallConfig {
   return {
-    toolCache: join(env("GITHUB_WORKSPACE"), ".42crunch"),
+    location: join(env("GITHUB_WORKSPACE"), ".42crunch", "versions"),
     temp: env("RUNNER_TEMP"),
   };
 }
@@ -73,11 +73,11 @@ function cliCacheConfig(): CliCacheConfig {
   const logLevel = core.getInput("log-level", { required: true });
 
   const log = logger(logLevel);
-  const cache = cliCacheConfig();
+  const config = cliInstallConfig();
 
-  console.log(`In install action ${cache.temp} ${cache.toolCache}`);
+  console.log(`In install action ${config.temp} ${config.location}`);
 
-  const installed = await findInstalledCli(cache);
+  const installed = await findInstalledCli(config);
   const currentVersion = installed?.version ?? "0.0.0";
 
   const update = await getCliUpdate(
@@ -86,7 +86,7 @@ function cliCacheConfig(): CliCacheConfig {
   );
 
   if (update) {
-    const cliPath = await downloadAndCacheCli(update, log, cache);
+    const cliPath = await downloadAndCacheCli(update, log, config);
     await runCli({ location: cliPath }, log);
   } else if (installed) {
     log.info(`Using cached 42c-ast ${installed.version}`);

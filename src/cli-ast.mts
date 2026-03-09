@@ -30,8 +30,8 @@ export type CliAstManifestEntry = {
 
 export type CliAstManifest = CliAstManifestEntry[];
 
-export type CliCacheConfig = {
-  toolCache: string;
+export type CliInstallConfig = {
+  location: string;
   temp: string;
 };
 
@@ -62,7 +62,6 @@ export async function readManifest(
   const url = new URL("42c-ast-manifest.json", base).toString();
   return got(url).json<CliAstManifest>();
 }
-
 
 export async function getCliUpdate(
   repository: string,
@@ -98,11 +97,17 @@ async function fileExists(path: string): Promise<boolean> {
 export async function findCachedCli(
   version: string,
   arch: string,
-  cache: CliCacheConfig,
+  config: CliInstallConfig,
 ): Promise<string> {
   const filename = getCliFilename();
-  const binaryPath = join(cache.toolCache, "42c-ast", version, arch, filename);
-  const markerPath = join(cache.toolCache, "42c-ast", version, arch, ".complete");
+  const binaryPath = join(config.location, "42c-ast", version, arch, filename);
+  const markerPath = join(
+    config.location,
+    "42c-ast",
+    version,
+    arch,
+    ".complete",
+  );
 
   if ((await fileExists(binaryPath)) && (await fileExists(markerPath))) {
     return binaryPath;
@@ -117,14 +122,14 @@ export type InstalledCli = {
 };
 
 export async function findInstalledCli(
-  cache: CliCacheConfig,
+  config: CliInstallConfig,
 ): Promise<InstalledCli | undefined> {
   const platform = getCliAstPlatform();
   if (!platform) {
     return undefined;
   }
 
-  const baseDir = join(cache.toolCache, "42c-ast");
+  const baseDir = join(config.location, "42c-ast");
   if (!(await fileExists(baseDir))) {
     return undefined;
   }
@@ -134,7 +139,7 @@ export async function findInstalledCli(
     .sort((a, b) => (gt(a, b) ? -1 : 1));
 
   for (const version of versions) {
-    const location = await findCachedCli(version, platform, cache);
+    const location = await findCachedCli(version, platform, config);
     if (location) {
       return { version, location };
     }
@@ -146,11 +151,11 @@ export async function findInstalledCli(
 export async function downloadAndCacheCli(
   manifest: CliAstManifestEntry,
   logger: Logger,
-  cache: CliCacheConfig,
+  config: CliInstallConfig,
 ): Promise<string> {
   const filename = getCliFilename();
   const tempPath = join(
-    cache.temp,
+    config.temp,
     `42c-ast-${manifest.version}-${Date.now()}`,
   );
 
@@ -180,7 +185,7 @@ export async function downloadAndCacheCli(
   }
 
   const destDir = join(
-    cache.toolCache,
+    config.location,
     "42c-ast",
     manifest.version,
     manifest.architecture,
@@ -205,7 +210,7 @@ export async function ensureCliInstalled(
   repository: string,
   currentVersion: string,
   logger: Logger,
-  cache: CliCacheConfig,
+  config: CliInstallConfig,
 ): Promise<string> {
   const platform = getCliAstPlatform();
   if (!platform) {
@@ -214,7 +219,7 @@ export async function ensureCliInstalled(
     );
   }
 
-  const cached = await findCachedCli(currentVersion, platform, cache);
+  const cached = await findCachedCli(currentVersion, platform, config);
   if (cached) {
     logger.info(`Using cached 42c-ast ${currentVersion} at ${cached}`);
     return cached;
@@ -227,5 +232,5 @@ export async function ensureCliInstalled(
     );
   }
 
-  return downloadAndCacheCli(update, logger, cache);
+  return downloadAndCacheCli(update, logger, config);
 }
