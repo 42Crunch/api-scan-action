@@ -62,6 +62,8 @@ async function scan(
 
   const scanconfString = await readFile(scanconfFile, { encoding: "utf8" });
 
+  console.log(`Writing bundled OpenAPI spec to ${oasFilename}`, oasString);
+
   await writeFile(oasFilename, oasString, { encoding: "utf8" });
   await writeFile(scanconfFilename, scanconfString, { encoding: "utf8" });
 
