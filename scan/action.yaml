@@ -1,0 +1,25 @@
+# action.yml
+name: "Scan using 42Crunch AST binary"
+inputs:
+  log-level:
+    description: "Log level, one of: FATAL, ERROR, WARN, INFO, DEBUG"
+    required: false
+    default: "INFO"
+  api-token:
+    description: "The API token to access 42Crunch Platform. Follow hese steps to configure API_TOKEN https://docs.42crunch.com/latest/content/tasks/integrate_github_actions.htm"
+    required: false
+  platform-url:
+    description: "42Crunch platform URL"
+    required: false
+    default: "https://us.42crunch.cloud"
+branding:
+  icon: "eye"
+  color: "purple"
+runs:
+  using: "docker"
+  image: "../Dockerfile"
+  entrypoint: '/sbin/tini'
+  args:
+    - '--'
+    - 'node'
+    - '/action/dist/scan.mjs'
