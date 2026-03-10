@@ -20,6 +20,7 @@ import {
 import { runCli } from "./main.mjs";
 import { logger } from "./logger.mjs";
 import { bundle } from "./parse.mjs";
+import { mkdtempSync } from "node:fs";
 
 const asyncExecFile = promisify(execFile);
 
@@ -52,15 +53,14 @@ async function scan(
   }
 
   const oasString = stringify(bundled);
-  const dir = join(tmpDir, "scan-");
 
-  const oasFilename = join(dir, "openapi.json");
-  const scanconfFilename = join(dir, "scanconf.json");
-  const reportFilename = join(dir, "report.json");
+  const scanDir = await mkdtemp(join(tmpDir, "scan-"));
+
+  const oasFilename = join(scanDir, "openapi.json");
+  const scanconfFilename = join(scanDir, "scanconf.json");
+  const reportFilename = join(scanDir, "report.json");
 
   const scanconfString = await readFile(scanconfFile, { encoding: "utf8" });
-
-  await mkdtemp(dir);
 
   await writeFile(oasFilename, oasString, { encoding: "utf8" });
   await writeFile(scanconfFilename, scanconfString, { encoding: "utf8" });
@@ -88,7 +88,7 @@ async function scan(
   const execMaxBuffer = 1024 * 1024 * 20; // 20MB
 
   const output = await asyncExecFile(cli.location, args, {
-    cwd: dir as string,
+    cwd: scanDir,
     windowsHide: true,
     env: scanEnv,
     maxBuffer: execMaxBuffer,
