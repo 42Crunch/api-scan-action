@@ -52,7 +52,7 @@ async function scan(
     throw bundlingError;
   }
 
-  const oasString = stringify(bundled);
+  const oasString = stringify(bundled[0]);
 
   const scanDir = await mkdtemp(join(tmpDir, "scan-"));
 
