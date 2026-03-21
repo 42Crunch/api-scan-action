@@ -93,7 +93,7 @@ function cliInstallConfig(): CliInstallConfig {
 
   const scanConfigFile = await createScanConfigWithCliBinary(
     config.temp,
-    bundled[0],
+    JSON.stringify(bundled[0]),
     [],
     installed,
     join(rootDir, ".42c/scan/samples/scanconf.json"),
