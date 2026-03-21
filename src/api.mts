@@ -24,6 +24,27 @@ export async function readScanConfig(
   return body;
 }
 
+export async function createScanConfig(
+  apiId: string,
+  name: string,
+  config: unknown,
+  options: AuditOptions,
+  logger: Logger,
+): Promise<any> {
+  const scanConfiguration = Buffer.from(JSON.stringify(config)).toString(
+    "base64",
+  );
+  const { body } = await got(`api/v2/apis/${apiId}/scanConfigurations`, {
+    ...gotOptions("POST", options, logger),
+    json: {
+      name,
+      scanConfiguration,
+    },
+  });
+
+  return (body as any).id;
+}
+
 function gotOptions(
   method: Method,
   options: AuditOptions,

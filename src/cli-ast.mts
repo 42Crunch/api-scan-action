@@ -1,236 +1,124 @@
-/*
- Copyright (c) 42Crunch Ltd. All rights reserved.
- Licensed under the GNU Affero General Public License version 3. See LICENSE.txt in the project root for license information.
-*/
+import {
+  writeFile,
+  readFile,
+  copyFile,
+  mkdtemp,
+  mkdir,
+} from "node:fs/promises";
+import { stringify } from "@xliic/preserving-json-yaml-parser";
+import {
+  findInstalledCli,
+  getCliFilename,
+  InstalledCli,
+  type CliInstallConfig,
+} from "./cli-ast-install.mjs";
+import { bundle } from "./parse.mjs";
+import { join, dirname } from "path";
+import { execFile } from "node:child_process";
+import { promisify } from "util";
 
-import { createHash } from "crypto";
-import { createWriteStream } from "fs";
-import { access, chmod, readdir, writeFile } from "fs/promises";
-import { join } from "path";
-import { pipeline } from "stream/promises";
-import * as io from "@actions/io";
-import type { Logger } from "@xliic/cicd-core-node";
-import got from "got";
-import { gt, valid } from "semver";
+const asyncExecFile = promisify(execFile);
 
-export type CliAstPlatform =
-  | "windows-amd64"
-  | "darwin-arm64"
-  | "darwin-amd64"
-  | "linux-amd64";
-
-export type CliAstManifestEntry = {
-  name: string;
-  architecture: CliAstPlatform;
-  version: string;
-  releaseDate: string;
-  downloadUrl: string;
-  sha256: string;
-};
-
-export type CliAstManifest = CliAstManifestEntry[];
-
-export type CliInstallConfig = {
-  location: string;
-  temp: string;
-};
-
-export function getCliAstPlatform(): CliAstPlatform | undefined {
-  const platform = process.platform;
-  const arch = process.arch;
-
-  if (platform === "win32") {
-    return "windows-amd64";
-  } else if (platform === "darwin" && arch === "arm64") {
-    return "darwin-arm64";
-  } else if (platform === "darwin" && arch === "x64") {
-    return "darwin-amd64";
-  } else if (platform === "linux" && arch === "x64") {
-    return "linux-amd64";
-  }
-  return undefined;
-}
-
-export function getCliFilename(): string {
-  return process.platform === "win32" ? "42c-ast.exe" : "42c-ast";
-}
-
-export async function readManifest(
-  repository: string,
-): Promise<CliAstManifest> {
-  const base = repository.endsWith("/") ? repository : repository + "/";
-  const url = new URL("42c-ast-manifest.json", base).toString();
-  return got(url).json<CliAstManifest>();
-}
-
-export async function getCliUpdate(
-  repository: string,
-  currentVersion: string,
-): Promise<CliAstManifestEntry | undefined> {
-  const platform = getCliAstPlatform();
-  if (!platform) {
-    return undefined;
+async function scan(
+  rootDir: string,
+  tmpDir: string,
+  apiFile: string,
+  scanconfFile: string,
+  cli: InstalledCli,
+  platformUrl: string,
+  apiToken: string,
+): Promise<void> {
+  const [bundled, bundlingError] = await bundle(rootDir, apiFile);
+  if (bundlingError) {
+    throw bundlingError;
   }
 
-  const manifest = await readManifest(repository);
-  const entry = manifest.find((e) => e.architecture === platform);
-  if (!entry) {
-    return undefined;
-  }
+  const oasString = stringify(bundled[0]);
 
-  if (currentVersion === "0.0.0") {
-    return entry;
-  }
+  const scanDir = await mkdtemp(join(tmpDir, "scan-"));
 
-  return gt(entry.version, currentVersion) ? entry : undefined;
+  const oasFilename = join(scanDir, "openapi.json");
+  const scanconfFilename = join(scanDir, "scanconf.json");
+  const reportFilename = join(scanDir, "report.json");
+
+  const scanconfString = await readFile(scanconfFile, { encoding: "utf8" });
+
+  console.log(`Writing bundled OpenAPI spec to ${oasFilename}`, oasString);
+
+  await writeFile(oasFilename, oasString, { encoding: "utf8" });
+  await writeFile(scanconfFilename, scanconfString, { encoding: "utf8" });
+
+  const args = [
+    "scan",
+    "run",
+    "openapi.json",
+    "--conf-file",
+    "scanconf.json",
+    "--output",
+    "report.json",
+    "--output-format",
+    "json",
+    "--verbose",
+    "error",
+    "--enrich=false",
+  ];
+
+  const scanEnv: Record<string, string> = {};
+
+  scanEnv["API_KEY"] = apiToken;
+  scanEnv["PLATFORM_HOST"] = platformUrl;
+
+  const execMaxBuffer = 1024 * 1024 * 20; // 20MB
+
+  const output = await asyncExecFile(cli.location, args, {
+    cwd: scanDir,
+    windowsHide: true,
+    env: scanEnv,
+    maxBuffer: execMaxBuffer,
+  });
+
+  console.log(output.stdout);
 }
 
-async function fileExists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function findCachedCli(
-  version: string,
-  arch: string,
-  config: CliInstallConfig,
+export async function createScanConfigWithCliBinary(
+  tmpDir: string,
+  oasContent: string,
+  tags: string[],
+  cli: InstalledCli,
+  destFile: string,
 ): Promise<string> {
-  const filename = getCliFilename();
-  const binaryPath = join(config.location, "42c-ast", version, arch, filename);
-  const markerPath = join(
-    config.location,
-    "42c-ast",
-    version,
-    arch,
-    ".complete",
-  );
+  const scanDir = await mkdtemp(join(tmpDir, "scan-conf-"));
+  const oasFilename = join(scanDir, "openapi.json");
 
-  if ((await fileExists(binaryPath)) && (await fileExists(markerPath))) {
-    return binaryPath;
+  const args = [
+    "scan",
+    "conf",
+    "generate",
+    "--output-format",
+    "json",
+    "--output",
+    "scanconfig.json",
+  ];
+
+  // re-enable when tagging is supported
+  if (tags.length > 0) {
+    args.push("--tag", tags.join(","));
   }
 
-  return "";
-}
+  args.push("openapi.json");
 
-export type InstalledCli = {
-  version: string;
-  location: string;
-};
+  await writeFile(oasFilename, oasContent, { encoding: "utf8" });
 
-export async function findInstalledCli(
-  config: CliInstallConfig,
-): Promise<InstalledCli | undefined> {
-  const platform = getCliAstPlatform();
-  if (!platform) {
-    return undefined;
-  }
+  const execMaxBuffer = 1024 * 1024 * 20; // 20MB
 
-  const baseDir = join(config.location, "42c-ast");
-  if (!(await fileExists(baseDir))) {
-    return undefined;
-  }
+  await asyncExecFile(cli.location, args, {
+    cwd: scanDir,
+    windowsHide: true,
+    maxBuffer: execMaxBuffer,
+  });
 
-  const versions = (await readdir(baseDir))
-    .filter((v) => valid(v) !== null)
-    .sort((a, b) => (gt(a, b) ? -1 : 1));
+  await mkdir(dirname(destFile), { recursive: true });
 
-  for (const version of versions) {
-    const location = await findCachedCli(version, platform, config);
-    if (location) {
-      return { version, location };
-    }
-  }
-
-  return undefined;
-}
-
-export async function downloadAndCacheCli(
-  manifest: CliAstManifestEntry,
-  logger: Logger,
-  config: CliInstallConfig,
-): Promise<string> {
-  const filename = getCliFilename();
-  const tempPath = join(
-    config.temp,
-    `42c-ast-${manifest.version}-${Date.now()}`,
-  );
-
-  logger.info(
-    `Downloading 42c-ast ${manifest.version} from ${manifest.downloadUrl}`,
-  );
-
-  const hash = createHash("sha256");
-  const writeStream = createWriteStream(tempPath);
-
-  await pipeline(
-    got.stream(manifest.downloadUrl),
-    async function* (source) {
-      for await (const chunk of source) {
-        hash.update(chunk);
-        yield chunk;
-      }
-    },
-    writeStream,
-  );
-
-  const actualSha256 = hash.digest("hex");
-  if (actualSha256.toLowerCase() !== manifest.sha256.toLowerCase()) {
-    throw new Error(
-      `SHA256 mismatch for 42c-ast ${manifest.version}: expected ${manifest.sha256}, got ${actualSha256}`,
-    );
-  }
-
-  const destDir = join(
-    config.location,
-    "42c-ast",
-    manifest.version,
-    manifest.architecture,
-  );
-  await io.mkdirP(destDir);
-
-  const destPath = join(destDir, filename);
-  await io.cp(tempPath, destPath, { force: true });
-
-  if (process.platform !== "win32") {
-    await chmod(destPath, 0o755);
-  }
-
-  await writeFile(join(destDir, ".complete"), "");
-
-  logger.info(`42c-ast ${manifest.version} installed to ${destPath}`);
-
-  return destPath;
-}
-
-export async function ensureCliInstalled(
-  repository: string,
-  currentVersion: string,
-  logger: Logger,
-  config: CliInstallConfig,
-): Promise<string> {
-  const platform = getCliAstPlatform();
-  if (!platform) {
-    throw new Error(
-      `Unsupported platform: ${process.platform}/${process.arch}`,
-    );
-  }
-
-  const cached = await findCachedCli(currentVersion, platform, config);
-  if (cached) {
-    logger.info(`Using cached 42c-ast ${currentVersion} at ${cached}`);
-    return cached;
-  }
-
-  const update = await getCliUpdate(repository, currentVersion);
-  if (!update) {
-    throw new Error(
-      `No 42c-ast binary found for platform ${platform} and version ${currentVersion}`,
-    );
-  }
-
-  return downloadAndCacheCli(update, logger, config);
+  const scanconfigFilename = join(scanDir, "scanconfig.json");
+  return scanconfigFilename;
 }

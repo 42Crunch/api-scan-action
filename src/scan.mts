@@ -4,24 +4,23 @@
 */
 
 import { join, resolve } from "path";
-import { writeFile, readFile, copyFile, mkdtemp } from "node:fs/promises";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
 
 import * as core from "@actions/core";
-import { stringify } from "@xliic/preserving-json-yaml-parser";
 
 import {
   findInstalledCli,
   getCliFilename,
   InstalledCli,
   type CliInstallConfig,
-} from "./cli-ast.mjs";
+} from "./cli-ast-install.mjs";
 import { runCli } from "./main.mjs";
 import { logger } from "./logger.mjs";
 import { bundle } from "./parse.mjs";
 import { mkdtempSync } from "node:fs";
 import { listScanConfigs } from "./api.mjs";
+import { createScanConfigWithCliBinary } from "./cli-ast.mjs";
 
 const asyncExecFile = promisify(execFile);
 
@@ -37,67 +36,6 @@ function cliInstallConfig(): CliInstallConfig {
     location: join(env("GITHUB_WORKSPACE"), ".42crunch", "versions"),
     temp: env("RUNNER_TEMP"),
   };
-}
-
-async function scan(
-  rootDir: string,
-  tmpDir: string,
-  apiFile: string,
-  scanconfFile: string,
-  cli: InstalledCli,
-  platformUrl: string,
-  apiToken: string,
-): Promise<void> {
-  const [bundled, bundlingError] = await bundle(rootDir, apiFile);
-  if (bundlingError) {
-    throw bundlingError;
-  }
-
-  const oasString = stringify(bundled[0]);
-
-  const scanDir = await mkdtemp(join(tmpDir, "scan-"));
-
-  const oasFilename = join(scanDir, "openapi.json");
-  const scanconfFilename = join(scanDir, "scanconf.json");
-  const reportFilename = join(scanDir, "report.json");
-
-  const scanconfString = await readFile(scanconfFile, { encoding: "utf8" });
-
-  console.log(`Writing bundled OpenAPI spec to ${oasFilename}`, oasString);
-
-  await writeFile(oasFilename, oasString, { encoding: "utf8" });
-  await writeFile(scanconfFilename, scanconfString, { encoding: "utf8" });
-
-  const args = [
-    "scan",
-    "run",
-    "openapi.json",
-    "--conf-file",
-    "scanconf.json",
-    "--output",
-    "report.json",
-    "--output-format",
-    "json",
-    "--verbose",
-    "error",
-    "--enrich=false",
-  ];
-
-  const scanEnv: Record<string, string> = {};
-
-  scanEnv["API_KEY"] = apiToken;
-  scanEnv["PLATFORM_HOST"] = platformUrl;
-
-  const execMaxBuffer = 1024 * 1024 * 20; // 20MB
-
-  const output = await asyncExecFile(cli.location, args, {
-    cwd: scanDir,
-    windowsHide: true,
-    env: scanEnv,
-    maxBuffer: execMaxBuffer,
-  });
-
-  console.log(output.stdout);
 }
 
 (async () => {
@@ -145,6 +83,23 @@ async function scan(
   );
 
   console.log("configs:", JSON.stringify(configs));
+
+  const apiFile = join(rootDir, "httpbin.yaml");
+
+  const [bundled, bundlingError] = await bundle(rootDir, apiFile);
+  if (bundlingError) {
+    throw bundlingError;
+  }
+
+  const scanConfigFile = await createScanConfigWithCliBinary(
+    config.temp,
+    bundled[0],
+    [],
+    installed,
+    join(rootDir, ".42c/scan/samples/scanconf.json"),
+  );
+
+  console.log("scanConfigFile:", scanConfigFile);
 
   // if (installed) {
   //   log.info(`Using cached 42c-ast ${installed.version}`);

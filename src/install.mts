@@ -10,7 +10,7 @@ import {
   downloadAndCacheCli,
   findInstalledCli,
   CliInstallConfig,
-} from "./cli-ast.mjs";
+} from "./cli-ast-install.mjs";
 import { runCli } from "./main.mjs";
 import type { Logger } from "@xliic/cicd-core-node";
 
