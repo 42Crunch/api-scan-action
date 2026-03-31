@@ -18,8 +18,8 @@ import {
 import { runCli } from "./main.mjs";
 import { logger } from "./logger.mjs";
 import { bundle } from "./parse.mjs";
-import { mkdtempSync } from "node:fs";
-import { listScanConfigs } from "./api.mjs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { listScanConfigs, readScanConfig } from "./api.mjs";
 import { createScanConfigWithCliBinary } from "./cli-ast.mjs";
 
 const asyncExecFile = promisify(execFile);
@@ -54,52 +54,80 @@ function cliInstallConfig(): CliInstallConfig {
 
   const sampleApiId = "b8cc670a-0fc9-44e5-b926-2cb4bbb5b0d3";
 
-  const configs = await listScanConfigs(
-    sampleApiId,
-    {
-      platformUrl,
-      apiToken,
-      referer: "",
-      userAgent: "",
-      onboardingUrl: "",
-      logger: undefined,
-      reference: {
-        branch: "",
-        tag: "",
-        pr: {
-          id: "",
-          target: "",
-        },
+  const auditOptions = {
+    platformUrl,
+    apiToken,
+    referer: "",
+    userAgent: "",
+    onboardingUrl: "",
+    logger: undefined,
+    reference: {
+      branch: "",
+      tag: "",
+      pr: {
+        id: "",
+        target: "",
       },
-      repoName: "",
-      cicdName: "",
-      rootDir: "",
-      apiTags: [],
-      assessmentMaxWaitTime: 0,
-      lineNumbers: false,
-      defaultCollectionName: "",
     },
-    log,
+    repoName: "",
+    cicdName: "",
+    rootDir: "",
+    apiTags: [],
+    assessmentMaxWaitTime: 0,
+    lineNumbers: false,
+    defaultCollectionName: "",
+  };
+
+  log.info(`Listing scan configurations for API ${sampleApiId}`);
+  const configs = await listScanConfigs(sampleApiId, auditOptions, log);
+  log.debug(`Found ${configs.num ?? 0} scan configuration(s)`);
+
+  const refEntry = configs.list?.find(
+    (c) => c.configuration?.reference === true,
   );
 
-  console.log("configs:", JSON.stringify(configs));
+  if (refEntry?.configuration) {
+    const refId = refEntry.configuration.id;
+    log.info(
+      `Reference scan configuration found: ${refEntry.configuration.name} (${refId})`,
+    );
 
-  const apiFile = join(rootDir, "httpbin.yaml");
+    const scanConfigWithFiles = await readScanConfig(refId, auditOptions, log);
 
-  const [bundled, bundlingError] = await bundle(rootDir, apiFile);
-  if (bundlingError) {
-    throw bundlingError;
+    if (!scanConfigWithFiles.file) {
+      throw new Error(
+        `Reference scan configuration ${refId} has no file content`,
+      );
+    }
+
+    const scanConfDir = join(rootDir, ".42c", "scan", "samples");
+    mkdirSync(scanConfDir, { recursive: true });
+    const scanConfPath = join(scanConfDir, "scanconf.json");
+    writeFileSync(
+      scanConfPath,
+      Buffer.from(scanConfigWithFiles.file, "base64"),
+    );
+    log.info(`Reference scan configuration saved to ${scanConfPath}`);
+  } else {
+    log.info(`No reference scan configuration found for API ${sampleApiId}`);
+
+    const apiFile = join(rootDir, "httpbin.yaml");
+
+    const [bundled, bundlingError] = await bundle(rootDir, apiFile);
+    if (bundlingError) {
+      throw bundlingError;
+    }
+
+    const scanConfigFile = await createScanConfigWithCliBinary(
+      config.temp,
+      JSON.stringify(bundled[0]),
+      [],
+      installed,
+      join(rootDir, ".42c/scan/samples/scanconf.json"),
+    );
+
+    console.log("scanConfigFile:", scanConfigFile);
   }
-
-  const scanConfigFile = await createScanConfigWithCliBinary(
-    config.temp,
-    JSON.stringify(bundled[0]),
-    [],
-    installed,
-    join(rootDir, ".42c/scan/samples/scanconf.json"),
-  );
-
-  console.log("scanConfigFile:", scanConfigFile);
 
   // if (installed) {
   //   log.info(`Using cached 42c-ast ${installed.version}`);
