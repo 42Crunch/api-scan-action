@@ -1,27 +1,31 @@
 import got, { Method, OptionsOfJSONResponseBody } from "got";
 
 import { AuditOptions, Logger } from "@xliic/cicd-core-node";
+import type {
+  ScanConfigurationsResponse,
+  ScanConfigurationWithFiles,
+} from "./api-types.mjs";
 
 export async function listScanConfigs(
   apiId: string,
   options: AuditOptions,
   logger: Logger,
-): Promise<any> {
+): Promise<ScanConfigurationsResponse> {
   const { body } = await got(`api/v2/apis/${apiId}/scanConfigurations`, {
     ...gotOptions("GET", options, logger),
   });
-  return (body as any).list;
+  return body as ScanConfigurationsResponse;
 }
 
 export async function readScanConfig(
   configId: string,
   options: AuditOptions,
   logger: Logger,
-): Promise<any> {
+): Promise<ScanConfigurationWithFiles> {
   const { body } = await got(`api/v2/scanConfigurations/${configId}`, {
     ...gotOptions("GET", options, logger),
   });
-  return body;
+  return body as ScanConfigurationWithFiles;
 }
 
 export async function createScanConfig(
