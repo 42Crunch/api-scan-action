@@ -19,7 +19,7 @@ import { promisify } from "util";
 
 const asyncExecFile = promisify(execFile);
 
-async function scan(
+export async function scan(
   rootDir: string,
   tmpDir: string,
   apiFile: string,

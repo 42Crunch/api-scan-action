@@ -20,7 +20,7 @@ import { logger } from "./logger.mjs";
 import { bundle } from "./parse.mjs";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { listScanConfigs, readScanConfig } from "./api.mjs";
-import { createScanConfigWithCliBinary } from "./cli-ast.mjs";
+import { createScanConfigWithCliBinary, scan } from "./cli-ast.mjs";
 
 const asyncExecFile = promisify(execFile);
 
@@ -129,19 +129,19 @@ function cliInstallConfig(): CliInstallConfig {
     console.log("scanConfigFile:", scanConfigFile);
   }
 
-  // if (installed) {
-  //   log.info(`Using cached 42c-ast ${installed.version}`);
-  //   await runCli({ location: installed.location }, log);
-  //   await scan(
-  //     rootDir,
-  //     config.temp,
-  //     join(rootDir, "httpbin.yaml"),
-  //     join(rootDir, ".42c/scan/samples/scanconf.json"),
-  //     installed,
-  //     platformUrl,
-  //     apiToken,
-  //   );
-  // } else {
-  //   throw new Error("No 42c-ast binary available and no update found");
-  // }
+  if (installed) {
+    log.info(`Using cached 42c-ast ${installed.version}`);
+    await runCli({ location: installed.location }, log);
+    await scan(
+      rootDir,
+      config.temp,
+      join(rootDir, "httpbin.yaml"),
+      join(rootDir, ".42c/scan/samples/scanconf.json"),
+      installed,
+      platformUrl,
+      apiToken,
+    );
+  } else {
+    throw new Error("No 42c-ast binary available and no update found");
+  }
 })();
