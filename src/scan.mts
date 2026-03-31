@@ -57,7 +57,7 @@ function cliInstallConfig(): CliInstallConfig {
   const installed = await findInstalledCli(config);
 
   //const sampleApiId = "b8cc670a-0fc9-44e5-b926-2cb4bbb5b0d3";
-  const sampleApiId2 = "8a2d17ba-6d5e-4c2c-9580-4b6c5c6d0af4";
+  const sampleApiId2 = "f15b3b94-7afb-46e3-bab7-cc5812a71628";
 
   const auditOptions = {
     platformUrl,

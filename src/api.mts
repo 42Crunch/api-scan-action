@@ -42,7 +42,7 @@ export async function createScanConfig(
     ...gotOptions("POST", options, logger),
     json: {
       name,
-      scanConfiguration,
+      file: scanConfiguration,
     },
   });
 
