@@ -148,18 +148,20 @@ function cliInstallConfig(): CliInstallConfig {
     const configContent = JSON.parse(
       await readFile(generatedConfigFile, { encoding: "utf8" }),
     );
-    const { token } = await createScanConfig(
+    const newConfigId = await createScanConfig(
       sampleApiId2,
       "test",
       configContent,
       auditOptions,
       log,
     );
-    if (!token) {
+    log.info(`New scan configuration created: ${newConfigId}`);
+
+    const newConfig = await readScanConfig(newConfigId, auditOptions, log);
+    if (!newConfig.token) {
       throw new Error("No scan token received from platform");
     }
-    scanToken = token;
-    log.info(`New scan configuration created for API ${sampleApiId2}`);
+    scanToken = newConfig.token;
   }
 
   if (installed) {

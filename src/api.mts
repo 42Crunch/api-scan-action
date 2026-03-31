@@ -34,7 +34,7 @@ export async function createScanConfig(
   config: unknown,
   options: AuditOptions,
   logger: Logger,
-): Promise<{ id: string; token?: string }> {
+): Promise<string> {
   const scanConfiguration = Buffer.from(JSON.stringify(config)).toString(
     "base64",
   );
@@ -46,8 +46,7 @@ export async function createScanConfig(
     },
   });
 
-  const b = body as any;
-  return { id: b.id, token: b.token };
+  return (body as any).id;
 }
 
 function gotOptions(
