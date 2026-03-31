@@ -150,7 +150,7 @@ function cliInstallConfig(): CliInstallConfig {
     );
     const { token } = await createScanConfig(
       sampleApiId2,
-      "CI/CD scan",
+      "test",
       configContent,
       auditOptions,
       log,
