@@ -56,7 +56,8 @@ function cliInstallConfig(): CliInstallConfig {
 
   const installed = await findInstalledCli(config);
 
-  const sampleApiId = "b8cc670a-0fc9-44e5-b926-2cb4bbb5b0d3";
+  //const sampleApiId = "b8cc670a-0fc9-44e5-b926-2cb4bbb5b0d3";
+  const sampleApiId2 = "8a2d17ba-6d5e-4c2c-9580-4b6c5c6d0af4";
 
   const auditOptions = {
     platformUrl,
@@ -82,8 +83,8 @@ function cliInstallConfig(): CliInstallConfig {
     defaultCollectionName: "",
   };
 
-  log.info(`Listing scan configurations for API ${sampleApiId}`);
-  const configs = await listScanConfigs(sampleApiId, auditOptions, log);
+  log.info(`Listing scan configurations for API ${sampleApiId2}`);
+  const configs = await listScanConfigs(sampleApiId2, auditOptions, log);
   log.debug(`Found ${configs.num ?? 0} scan configuration(s)`);
 
   const refEntry = configs.list?.find(
@@ -91,7 +92,13 @@ function cliInstallConfig(): CliInstallConfig {
   );
 
   let scanToken: string;
-  const scanConfPath = join(rootDir, ".42c", "scan", "samples", "scanconf.json");
+  const scanConfPath = join(
+    rootDir,
+    ".42c",
+    "scan",
+    "samples",
+    "scanconf.json",
+  );
 
   if (refEntry?.configuration) {
     const refId = refEntry.configuration.id;
@@ -121,7 +128,7 @@ function cliInstallConfig(): CliInstallConfig {
     );
     log.info(`Reference scan configuration saved to ${scanConfPath}`);
   } else {
-    log.info(`No reference scan configuration found for API ${sampleApiId}`);
+    log.info(`No reference scan configuration found for API ${sampleApiId2}`);
 
     const apiFile = join(rootDir, "httpbin.yaml");
 
@@ -142,7 +149,7 @@ function cliInstallConfig(): CliInstallConfig {
       await readFile(generatedConfigFile, { encoding: "utf8" }),
     );
     const { token } = await createScanConfig(
-      sampleApiId,
+      sampleApiId2,
       "CI/CD scan",
       configContent,
       auditOptions,
@@ -152,7 +159,7 @@ function cliInstallConfig(): CliInstallConfig {
       throw new Error("No scan token received from platform");
     }
     scanToken = token;
-    log.info(`New scan configuration created for API ${sampleApiId}`);
+    log.info(`New scan configuration created for API ${sampleApiId2}`);
   }
 
   if (installed) {
