@@ -15,6 +15,8 @@
   "license": "AGPL-3.0-only",
   "dependencies": {
     "@actions/core": "^3.0.0",
+    "@bufbuild/protobuf": "^2.11.0",
+    "@grpc/grpc-js": "^1.14.3",
     "@octokit/core": "^7.0.6",
     "@xliic/cicd-core-node": "7.3.0",
     "@xliic/json-schema-ref-parser": "^9.3.1",

@@ -19,10 +19,14 @@ import { runCli } from "./main.mjs";
 import { logger } from "./logger.mjs";
 import { bundle } from "./parse.mjs";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { listScanConfigs, readScanConfig } from "./api.mjs";
+import { readFile } from "node:fs/promises";
+import { listScanConfigs, readScanConfig, createScanConfig } from "./api.mjs";
 import { createScanConfigWithCliBinary, scan } from "./cli-ast.mjs";
+import { uploadReport } from "./upload-report.mjs";
 
 const asyncExecFile = promisify(execFile);
+
+const PLATFORM_SERVICE = "services.dev.42crunch.com:8001";
 
 function env(name: string): string {
   if (typeof process.env[name] === "undefined") {
@@ -86,6 +90,9 @@ function cliInstallConfig(): CliInstallConfig {
     (c) => c.configuration?.reference === true,
   );
 
+  let scanToken: string;
+  const scanConfPath = join(rootDir, ".42c", "scan", "samples", "scanconf.json");
+
   if (refEntry?.configuration) {
     const refId = refEntry.configuration.id;
     log.info(
@@ -99,10 +106,15 @@ function cliInstallConfig(): CliInstallConfig {
         `Reference scan configuration ${refId} has no file content`,
       );
     }
+    if (!scanConfigWithFiles.token) {
+      throw new Error(
+        `Reference scan configuration ${refId} has no scan token`,
+      );
+    }
 
-    const scanConfDir = join(rootDir, ".42c", "scan", "samples");
-    mkdirSync(scanConfDir, { recursive: true });
-    const scanConfPath = join(scanConfDir, "scanconf.json");
+    scanToken = scanConfigWithFiles.token;
+
+    mkdirSync(join(rootDir, ".42c", "scan", "samples"), { recursive: true });
     writeFileSync(
       scanConfPath,
       Buffer.from(scanConfigWithFiles.file, "base64"),
@@ -118,29 +130,45 @@ function cliInstallConfig(): CliInstallConfig {
       throw bundlingError;
     }
 
-    const scanConfigFile = await createScanConfigWithCliBinary(
+    const generatedConfigFile = await createScanConfigWithCliBinary(
       config.temp,
       JSON.stringify(bundled[0]),
       [],
       installed,
-      join(rootDir, ".42c/scan/samples/scanconf.json"),
+      scanConfPath,
     );
 
-    console.log("scanConfigFile:", scanConfigFile);
+    const configContent = JSON.parse(
+      await readFile(generatedConfigFile, { encoding: "utf8" }),
+    );
+    const { token } = await createScanConfig(
+      sampleApiId,
+      "CI/CD scan",
+      configContent,
+      auditOptions,
+      log,
+    );
+    if (!token) {
+      throw new Error("No scan token received from platform");
+    }
+    scanToken = token;
+    log.info(`New scan configuration created for API ${sampleApiId}`);
   }
 
   if (installed) {
     log.info(`Using cached 42c-ast ${installed.version}`);
     await runCli({ location: installed.location }, log);
-    await scan(
+    const reportBuffer = await scan(
       rootDir,
       config.temp,
       join(rootDir, "httpbin.yaml"),
-      join(rootDir, ".42c/scan/samples/scanconf.json"),
+      scanConfPath,
       installed,
       platformUrl,
       apiToken,
     );
+    log.info("Scan complete, uploading report...");
+    await uploadReport(PLATFORM_SERVICE, scanToken, reportBuffer, log);
   } else {
     throw new Error("No 42c-ast binary available and no update found");
   }

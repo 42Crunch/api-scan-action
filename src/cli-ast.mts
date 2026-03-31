@@ -27,7 +27,7 @@ export async function scan(
   cli: InstalledCli,
   platformUrl: string,
   apiToken: string,
-): Promise<void> {
+): Promise<Buffer> {
   const [bundled, bundlingError] = await bundle(rootDir, apiFile);
   if (bundlingError) {
     throw bundlingError;
@@ -78,6 +78,8 @@ export async function scan(
   });
 
   console.log(output.stdout);
+
+  return readFile(reportFilename);
 }
 
 export async function createScanConfigWithCliBinary(
