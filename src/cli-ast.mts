@@ -4,6 +4,7 @@ import {
   copyFile,
   mkdtemp,
   mkdir,
+  readdir,
 } from "node:fs/promises";
 import { stringify } from "@xliic/preserving-json-yaml-parser";
 import {
@@ -78,6 +79,9 @@ export async function scan(
   });
 
   console.log(output.stdout);
+
+  const scanDirContents = await readdir(scanDir);
+  console.log(`Contents of ${scanDir}:`, scanDirContents);
 
   return readFile(reportFilename);
 }
