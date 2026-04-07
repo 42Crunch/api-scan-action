@@ -1,3 +1,12 @@
+// Copied from cicd-core/src/types.ts
+export type ApiStatus = {
+  isAssessmentProcessed: boolean;
+  lastAssessment: Date;
+  isScanProcessed: boolean;
+  lastScan: Date;
+  tags: Array<{ tagName: string; categoryName: string }>;
+};
+
 type UUID = string;
 type Semver = string;
 type Email = string;

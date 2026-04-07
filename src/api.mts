@@ -1,8 +1,9 @@
-import got, { Method, OptionsOfJSONResponseBody } from "got";
+import got, { HTTPError, Method, OptionsOfJSONResponseBody } from "got";
 
 import { AuditOptions, Logger } from "@xliic/cicd-core-node";
 import type {
   ApiResponse,
+  ApiStatus,
   ScanConfigurationsResponse,
   ScanConfigurationWithFiles,
   Tag,
@@ -73,6 +74,61 @@ export async function getTags(
 
 export function stringifyTags(tags: Tag[]): string[] {
   return tags.map((t) => t.categoryName + ":" + t.tagName);
+}
+
+export async function readTechnicalCollection(
+  technicalName: string,
+  options: AuditOptions,
+  logger: Logger,
+): Promise<string | null> {
+  try {
+    const { body } = await got(`api/v1/collections/technicalName`, {
+      ...gotOptions("POST", options, logger),
+      json: { technicalName },
+    });
+    return (body as any).id as string;
+  } catch (err) {
+    if (err instanceof HTTPError && err.response.statusCode === 404) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function listCollectionApis(
+  collectionId: string,
+  options: AuditOptions,
+  logger: Logger,
+): Promise<{ list: Array<{ desc: { id: string; technicalName: string } }>; num: number }> {
+  const { body } = await got(`api/v1/collections/${collectionId}/apis`, {
+    ...gotOptions("GET", options, logger),
+  });
+  return body as any;
+}
+
+export async function readApiStatus(
+  apiId: string,
+  options: AuditOptions,
+  logger: Logger,
+): Promise<ApiStatus> {
+  const { body } = await got(`api/v1/apis/${apiId}`, {
+    ...gotOptions("GET", options, logger),
+  }) as any;
+
+  const lastAssessment = body?.assessment?.last ? new Date(body.assessment.last) : new Date(0);
+  const lastScan = body?.scan?.last ? new Date(body.scan.last) : new Date(0);
+  const tags = (body.tags ?? []).map((t: any) => ({
+    categoryName: t.categoryName,
+    tagName: t.tagName,
+  }));
+
+  return {
+    isAssessmentProcessed: body.assessment.isProcessed,
+    lastAssessment,
+    isScanProcessed: body.scan.isProcessed,
+    lastScan,
+    tags,
+  };
 }
 
 function gotOptions(

@@ -30,8 +30,6 @@ import {
 import { createScanConfigWithCliBinary, scan } from "./cli-ast.mjs";
 import { uploadReport } from "./upload-report.mjs";
 
-const asyncExecFile = promisify(execFile);
-
 const PLATFORM_SERVICE = "services.dev.42crunch.com:8001";
 
 function env(name: string): string {
@@ -96,10 +94,6 @@ function cliInstallConfig(): CliInstallConfig {
   const api = await readApi(sampleApiId2, auditOptions, log);
   log.info(`API: ${api.desc.name} (${api.desc.id})`);
   log.info(`API tags: ${stringifyTags(api.tags ?? []).join(", ")}`);
-
-  if (true) {
-    return;
-  }
 
   const refEntry = configs.list?.find(
     (c) => c.configuration?.reference === true,
