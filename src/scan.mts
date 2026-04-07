@@ -25,6 +25,13 @@ import { createScanConfigWithCliBinary, scan } from "./cli-ast.mjs";
 import { uploadReport } from "./upload-report.mjs";
 import { readConfig, type ClassicAuditConfig } from "./config.mjs";
 import { findDiscoveredApis, type DiscoveryOptions } from "./discovery.mjs";
+import {
+  type FileScanMap,
+  type ScanApiFound,
+  type ScanResult,
+  getScanFailures,
+  displayScanReport,
+} from "./scan-result.mjs";
 
 const PLATFORM_SERVICE = "services.dev.42crunch.com:8001";
 
@@ -114,7 +121,20 @@ function cliInstallConfig(): CliInstallConfig {
 
   const installed = await findInstalledCli(config);
 
+  const scanFiles: FileScanMap = new Map();
+
+  for (const filename of discoveryResult.unmatched) {
+    scanFiles.set(filename, { found: false });
+  }
+
   for (const { apiId, filename } of discoveryResult.matched) {
+    const entry: ScanApiFound = {
+      apiId,
+      found: true,
+      scanned: false,
+      reportUploaded: false,
+    };
+
     const scanConfPath = join(config.temp, `scanconf-${apiId}.json`);
 
     log.info(`Listing scan configurations for API ${apiId}`);
@@ -214,22 +234,36 @@ function cliInstallConfig(): CliInstallConfig {
         platformUrl,
         apiToken,
       );
+      entry.scanned = true;
       log.info("Scan complete, uploading report...");
       await uploadReport(PLATFORM_SERVICE, scanToken, reportBuffer, log);
+      entry.reportUploaded = true;
       await delay(5000); // wait for the platform to process the new report
 
       const updatedConfigs = await listScanConfigs(apiId, auditOptions, log);
-      const reportEntries = updatedConfigs.list?.flatMap((c) =>
-        c.report ? [c.report] : [],
-      ) ?? [];
-      log.info(`Scan reports for API ${apiId}:`);
-      for (const entry of reportEntries) {
-        const report = await readScanReport(entry.taskId, auditOptions, log);
-        log.info(`  report ${report.taskId}: sqgPass=${report.sqgPass}`);
+      const reportEntries =
+        updatedConfigs.list?.flatMap((c) => (c.report ? [c.report] : [])) ?? [];
+      for (const reportEntry of reportEntries) {
+        const report = await readScanReport(reportEntry.taskId, auditOptions, log);
+        entry.sqgPass = report.sqgPass;
+        entry.reportId = report.taskId;
       }
     } else {
       throw new Error("No 42c-ast binary available and no update found");
     }
+
+    scanFiles.set(filename, entry);
+  }
+
+  const result: ScanResult = {
+    files: scanFiles,
+    failures: getScanFailures(scanFiles),
+  };
+
+  displayScanReport(result.files, log, platformUrl);
+
+  if (result.failures > 0) {
+    core.setFailed(`${result.failures} API(s) failed the SQG check`);
   }
 })();
 
