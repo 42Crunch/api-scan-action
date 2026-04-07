@@ -18,6 +18,7 @@ export type ScanApiFound = {
   scanned: boolean;
   reportUploaded: boolean;
   sqgPass?: boolean;
+  configId?: string;
   reportId?: string;
 };
 
@@ -57,9 +58,9 @@ export function displayScanReport(
           ? "SQG FAILED"
           : "SQG not checked";
       logger.error(`Scanned ${filename} (API ${entry.apiId}): ${sqgStatus}`);
-      if (entry.reportId) {
+      if (entry.reportId && entry.configId) {
         logger.error(
-          `    Details: ${platformUrl}/apis/${entry.apiId}/scan-report`
+          `    Details: ${platformUrl}/apis/${entry.apiId}/scan/report?configId=${entry.configId}`
         );
       }
     }

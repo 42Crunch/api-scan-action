@@ -176,6 +176,7 @@ function cliInstallConfig(): CliInstallConfig {
       }
 
       scanToken = scanConfigWithFiles.token;
+      entry.configId = refId;
 
       await writeFile(
         scanConfPath,
@@ -220,6 +221,7 @@ function cliInstallConfig(): CliInstallConfig {
         throw new Error("No scan token received from platform");
       }
       scanToken = newConfig.token;
+      entry.configId = newConfigId;
     }
 
     if (installed) {
