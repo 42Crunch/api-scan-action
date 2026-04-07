@@ -1,0 +1,263 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "audit": {
+      "type": "object",
+      "properties": {
+        "branches": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/auditConfig"
+          }
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/auditConfig"
+          }
+        },
+        "prs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/auditConfig"
+          }
+        },
+        "default": {
+          "type": "object",
+          "properties": {
+            "collections": {
+              "$ref": "#/definitions/collections"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "auditConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fail_on": { "$ref": "#/definitions/failureConditions" },
+        "mapping": { "$ref": "#/definitions/mapping" },
+        "collections": { "$ref": "#/definitions/collections" },
+        "discovery": {
+          "oneOf": [
+            { "$ref": "#/definitions/discovery" },
+            { "type": "boolean" }
+          ]
+        },
+        "api_tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "ignore_failures": {
+          "type": "boolean"
+        }
+      }
+    },
+
+    "failureConditions": {
+      "type": "object",
+      "properties": {
+        "unmapped_files": {
+          "type": "boolean"
+        },
+        "invalid_contract": {
+          "type": "boolean"
+        },
+        "issue_id": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "severity": {
+          "oneOf": [
+            { "$ref": "#/definitions/severityEnum" },
+            { "$ref": "#/definitions/severityPerCategory" }
+          ]
+        },
+        "score": {
+          "oneOf": [
+            { "$ref": "#/definitions/scoreOverall" },
+            { "$ref": "#/definitions/scorePerCategory" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "scoreOverall": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+
+    "scorePerCategory": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 70
+        },
+        "security": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "overall": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "severityEnum": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "info"]
+    },
+
+    "severityPerCategory": {
+      "type": "object",
+      "properties": {
+        "data": { "$ref": "#/definitions/severityEnum" },
+        "security": { "$ref": "#/definitions/severityEnum" }
+      },
+      "additionalProperties": false
+    },
+
+    "discovery": {
+      "type": "object",
+      "properties": {
+        "collection_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "search": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "mapping": {
+      "type": "object",
+      "patternProperties": {
+        ".+": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "team": {
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": { "const": "read" },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            {
+              "type": "array",
+              "items": { "enum": ["read", "write"] },
+              "minItems": 2,
+              "maxItems": 2,
+              "uniqueItems": true,
+              "allOf": [
+                { "contains": { "const": "read" } },
+                { "contains": { "const": "write" } }
+              ]
+            },
+            {
+              "type": "array",
+              "items": { "enum": ["read", "write", "delete"] },
+              "minItems": 3,
+              "maxItems": 3,
+              "uniqueItems": true,
+              "allOf": [
+                { "contains": { "const": "read" } },
+                { "contains": { "const": "write" } },
+                { "contains": { "const": "delete" } }
+              ]
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["permissions"]
+    },
+
+    "collections": {
+      "type": "object",
+      "patternProperties": {
+        "^[A-Za-z0-9_\\-\\.]+$": {
+          "type": "object",
+          "properties": {
+            "dir": {
+              "type": "string",
+              "minLength": 1
+            },
+            "collection_name": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_:\\/\\-\\. ]+$",
+              "minLength": 1
+            },
+            "search": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "api_tags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "patternProperties": {
+                "^[A-Za-z0-9_\\-\\.]+$": {
+                  "$ref": "#/definitions/team"
+                }
+              },
+              "additionalProperties": false
+            },
+            "ignore_failures": {
+              "type": "boolean"
+            },
+            "overwrite_teams": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["dir"]
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

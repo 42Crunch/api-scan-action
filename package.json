@@ -5,7 +5,7 @@
   "main": "scan.mjs",
   "type": "module",
   "scripts": {
-    "build": "tsc"
+    "build": "tsc && cp src/schema.json dist/schema.json"
   },
   "author": "",
   "repository": {
@@ -15,11 +15,14 @@
   "license": "AGPL-3.0-only",
   "dependencies": {
     "@actions/core": "^3.0.0",
+    "ajv": "^8.18.0",
+    "picomatch": "^2.2.3",
     "@bufbuild/protobuf": "^2.11.0",
     "@grpc/grpc-js": "^1.14.3",
     "@octokit/core": "^7.0.6",
     "@xliic/cicd-core-node": "7.3.0",
     "@xliic/json-schema-ref-parser": "^9.3.1",
+    "globby": "^14.1.0",
     "got": "^14.6.6",
     "semver": "^7.7.4"
   },
