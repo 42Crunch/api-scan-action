@@ -11,7 +11,7 @@ import { findInstalledCli, type CliInstallConfig } from "./cli-ast-install.mjs";
 import { runCli } from "./main.mjs";
 import { logger } from "./logger.mjs";
 import { bundle } from "./parse.mjs";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFile, writeFile } from "node:fs/promises";
 import { readFile } from "node:fs/promises";
 import {
   listScanConfigs,
@@ -155,7 +155,7 @@ function cliInstallConfig(): CliInstallConfig {
 
       scanToken = scanConfigWithFiles.token;
 
-      writeFileSync(
+      await writeFile(
         scanConfPath,
         Buffer.from(scanConfigWithFiles.file, "base64"),
       );
@@ -175,8 +175,9 @@ function cliInstallConfig(): CliInstallConfig {
         JSON.stringify(bundled[0]),
         [],
         installed,
-        scanConfPath,
       );
+
+      await copyFile(generatedConfigFile, scanConfPath);
 
       const configContent = JSON.parse(
         await readFile(generatedConfigFile, { encoding: "utf8" }),

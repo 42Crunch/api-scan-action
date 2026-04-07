@@ -87,7 +87,6 @@ export async function createScanConfigWithCliBinary(
   oasContent: string,
   tags: string[],
   cli: InstalledCli,
-  destFile: string,
 ): Promise<string> {
   const scanDir = await mkdtemp(join(tmpDir, "scan-conf-"));
   const oasFilename = join(scanDir, "openapi.json");
@@ -118,8 +117,6 @@ export async function createScanConfigWithCliBinary(
     windowsHide: true,
     maxBuffer: execMaxBuffer,
   });
-
-  await mkdir(dirname(destFile), { recursive: true });
 
   const scanconfigFilename = join(scanDir, "scanconfig.json");
   return scanconfigFilename;
