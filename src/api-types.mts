@@ -53,7 +53,7 @@ type ScanReportMetadata = {
 /** 0 = Unknown, 1 = Platform, 2 = OnPrem */
 type ExecutionMode = 0 | 1 | 2;
 
-type ScanReport = {
+export type ScanReport = {
   taskId: UUID;
   name: string;
   start: number; // int64
@@ -78,6 +78,11 @@ export type ScanConfigurationsResponse = {
 export type ScanConfigurationWithFiles = ScanConfiguration & {
   file?: string; // base64-encoded scan configuration
   reportFile?: string; // base64-encoded report file
+};
+
+export type ScanReportWithFiles = ScanReport & {
+  file?: string; // base64-encoded report file
+  logFile?: string; // base64-encoded log file
 };
 
 export type AssessSummary = {

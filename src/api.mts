@@ -6,6 +6,7 @@ import type {
   ApiStatus,
   ScanConfigurationsResponse,
   ScanConfigurationWithFiles,
+  ScanReportWithFiles,
   Tag,
 } from "./api-types.mjs";
 
@@ -50,6 +51,18 @@ export async function createScanConfig(
   });
 
   return (body as any).id;
+}
+
+export async function readScanReport(
+  reportId: string,
+  options: AuditOptions,
+  logger: Logger,
+): Promise<ScanReportWithFiles> {
+  const { body } = await got(
+    `api/v2/scanReports/${reportId}`,
+    gotOptions("GET", options, logger),
+  );
+  return body as ScanReportWithFiles;
 }
 
 export async function readApi(

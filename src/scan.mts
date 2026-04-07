@@ -18,6 +18,7 @@ import {
   readScanConfig,
   createScanConfig,
   readApi,
+  readScanReport,
   stringifyTags,
 } from "./api.mjs";
 import { createScanConfigWithCliBinary, scan } from "./cli-ast.mjs";
@@ -215,6 +216,17 @@ function cliInstallConfig(): CliInstallConfig {
       );
       log.info("Scan complete, uploading report...");
       await uploadReport(PLATFORM_SERVICE, scanToken, reportBuffer, log);
+      await delay(5000); // wait for the platform to process the new report
+
+      const updatedConfigs = await listScanConfigs(apiId, auditOptions, log);
+      const reportEntries = updatedConfigs.list?.flatMap((c) =>
+        c.report ? [c.report] : [],
+      ) ?? [];
+      log.info(`Scan reports for API ${apiId}:`);
+      for (const entry of reportEntries) {
+        const report = await readScanReport(entry.taskId, auditOptions, log);
+        log.info(`  report ${report.taskId}: sqgPass=${report.sqgPass}`);
+      }
     } else {
       throw new Error("No 42c-ast binary available and no update found");
     }
