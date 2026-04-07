@@ -71,6 +71,10 @@ export async function getTags(
   return (body as any).list as Tag[];
 }
 
+export function stringifyTags(tags: Tag[]): string[] {
+  return tags.map((t) => t.categoryName + ":" + t.tagName);
+}
+
 function gotOptions(
   method: Method,
   options: AuditOptions,
