@@ -2,8 +2,10 @@ import got, { Method, OptionsOfJSONResponseBody } from "got";
 
 import { AuditOptions, Logger } from "@xliic/cicd-core-node";
 import type {
+  ApiResponse,
   ScanConfigurationsResponse,
   ScanConfigurationWithFiles,
+  Tag,
 } from "./api-types.mjs";
 
 export async function listScanConfigs(
@@ -47,6 +49,26 @@ export async function createScanConfig(
   });
 
   return (body as any).id;
+}
+
+export async function readApi(
+  apiId: string,
+  options: AuditOptions,
+  logger: Logger,
+): Promise<ApiResponse> {
+  const { body } = await got(
+    `api/v1/apis/${apiId}`,
+    gotOptions("GET", options, logger),
+  );
+  return body as ApiResponse;
+}
+
+export async function getTags(
+  options: AuditOptions,
+  logger: Logger,
+): Promise<Tag[]> {
+  const { body } = await got(`api/v2/tags`, gotOptions("GET", options, logger));
+  return (body as any).list as Tag[];
 }
 
 function gotOptions(

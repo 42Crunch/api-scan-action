@@ -70,3 +70,73 @@ export type ScanConfigurationWithFiles = ScanConfiguration & {
   file?: string; // base64-encoded scan configuration
   reportFile?: string; // base64-encoded report file
 };
+
+export type AssessSummary = {
+  auditVersion?: string;
+  error?: boolean;
+  errors?: Record<string, boolean>;
+  grade?: number;
+  isProcessed: boolean;
+  isValid: boolean;
+  last?: string; // RFC3339
+  numCriticals?: number;
+  numErrors?: number;
+  numHighs?: number;
+  numMediums?: number;
+  numLows?: number;
+  numInfos?: number;
+  oasVersion?: string;
+  releasable?: boolean;
+  sqgPass?: boolean;
+} | null;
+
+export type ScanSummary = {
+  exitCode?: number;
+  isProcessed: boolean;
+  isComplete?: boolean;
+  last?: string;
+  mode?: 0 | 1 | 2; // 0=Unknown, 1=Platform, 2=OnPrem
+  numCriticals?: number;
+  numHighs?: number;
+  numMediums?: number;
+  numLows?: number;
+  numInfos?: number;
+  requestDone?: number;
+  scanId?: string;
+  scanVersion?: string;
+  sqgPass?: boolean | null;
+  state?: string;
+  totalIssues?: number;
+} | null;
+
+export type ApiDescriptor = {
+  cid?: string;
+  id: string;
+  lock?: boolean;
+  lockReason?: string;
+  name?: string;
+  revisionOasCounter?: number;
+  specfile?: string; // base64
+  technicalName?: string;
+  yaml?: boolean;
+};
+
+export type ApiResponse = {
+  assessment?: AssessSummary;
+  desc: ApiDescriptor;
+  scan?: ScanSummary;
+  tags?: Tag[];
+};
+
+export type Tag = {
+  categoryDescription?: string | null;
+  categoryId: string;
+  categoryName: string;
+  color?: string;
+  isExclusive?: boolean;
+  isFreeForm?: boolean;
+  isProtected?: boolean;
+  tagDescription?: string | null;
+  tagId: string;
+  tagName: string;
+};
