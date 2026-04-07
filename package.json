@@ -16,7 +16,7 @@
   "dependencies": {
     "@actions/core": "^3.0.0",
     "ajv": "^8.18.0",
-    "picomatch": "^2.2.3",
+    "picomatch": "^2.3.2",
     "@bufbuild/protobuf": "^2.11.0",
     "@grpc/grpc-js": "^1.14.3",
     "@octokit/core": "^7.0.6",
