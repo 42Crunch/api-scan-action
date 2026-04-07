@@ -97,6 +97,10 @@ function cliInstallConfig(): CliInstallConfig {
   log.info(`API: ${api.desc.name} (${api.desc.id})`);
   log.info(`API tags: ${stringifyTags(api.tags ?? []).join(", ")}`);
 
+  if (true) {
+    return;
+  }
+
   const refEntry = configs.list?.find(
     (c) => c.configuration?.reference === true,
   );
