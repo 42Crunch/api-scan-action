@@ -122,7 +122,8 @@ function cliInstallConfig(): CliInstallConfig {
 
     const api = await readApi(apiId, auditOptions, log);
     log.info(`API: ${api.desc.name} (${api.desc.id})`);
-    log.info(`API tags: ${stringifyTags(api.tags ?? []).join(", ")}`);
+    const tags = stringifyTags(api.tags ?? []);
+    log.info(`API tags: ${tags.join(", ")}`);
 
     const refEntry = configs.list?.find(
       (c) => c.configuration?.reference === true,
@@ -173,7 +174,7 @@ function cliInstallConfig(): CliInstallConfig {
       const generatedConfigFile = await createScanConfigWithCliBinary(
         config.temp,
         JSON.stringify(bundled[0]),
-        [],
+        tags,
         installed,
       );
 
