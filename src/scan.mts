@@ -7,10 +7,7 @@ import { join, resolve } from "path";
 
 import * as core from "@actions/core";
 
-import {
-  findInstalledCli,
-  type CliInstallConfig,
-} from "./cli-ast-install.mjs";
+import { findInstalledCli, type CliInstallConfig } from "./cli-ast-install.mjs";
 import { runCli } from "./main.mjs";
 import { logger } from "./logger.mjs";
 import { bundle } from "./parse.mjs";
@@ -139,7 +136,11 @@ function cliInstallConfig(): CliInstallConfig {
         `Reference scan configuration found: ${refEntry.configuration.name} (${refId})`,
       );
 
-      const scanConfigWithFiles = await readScanConfig(refId, auditOptions, log);
+      const scanConfigWithFiles = await readScanConfig(
+        refId,
+        auditOptions,
+        log,
+      );
 
       if (!scanConfigWithFiles.file) {
         throw new Error(
@@ -154,7 +155,10 @@ function cliInstallConfig(): CliInstallConfig {
 
       scanToken = scanConfigWithFiles.token;
 
-      writeFileSync(scanConfPath, Buffer.from(scanConfigWithFiles.file, "base64"));
+      writeFileSync(
+        scanConfPath,
+        Buffer.from(scanConfigWithFiles.file, "base64"),
+      );
       log.info(`Reference scan configuration saved to ${scanConfPath}`);
     } else {
       log.info(`No reference scan configuration found for API ${apiId}`);
@@ -186,6 +190,8 @@ function cliInstallConfig(): CliInstallConfig {
       );
       log.info(`New scan configuration created: ${newConfigId}`);
 
+      await delay(5000); // wait for the platform to process the new configuration
+
       const newConfig = await readScanConfig(newConfigId, auditOptions, log);
       if (!newConfig.token) {
         throw new Error("No scan token received from platform");
@@ -212,3 +218,7 @@ function cliInstallConfig(): CliInstallConfig {
     }
   }
 })();
+
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
