@@ -76,6 +76,7 @@ function cliInstallConfig(): CliInstallConfig {
   const apiToken = core.getInput("api-token", { required: false });
   const rootDirectory = core.getInput("root-directory", { required: false });
   const rootDir = resolve(process.cwd(), rootDirectory || ".");
+  const scanEnvInput = core.getInput("scan-env", { required: false });
 
   const reference = getReference();
   if (!reference) {
@@ -97,6 +98,9 @@ function cliInstallConfig(): CliInstallConfig {
     referer: repositoryUrl,
     userAgent: "GithubAction-CICD/2.0",
   });
+
+  // action input env takes precedence over config file env
+  const mergedScanEnv = { ...scanConfig.env, ...parseScanEnv(scanEnvInput) };
 
   const classicConfig = auditConfig as ClassicAuditConfig;
 
@@ -198,7 +202,7 @@ function cliInstallConfig(): CliInstallConfig {
         JSON.stringify(bundled[0]),
         tags,
         installed,
-        scanConfig.env,
+        mergedScanEnv,
       );
 
       await copyFile(generatedConfigFile, scanConfPath);
@@ -236,7 +240,7 @@ function cliInstallConfig(): CliInstallConfig {
         installed,
         platformUrl,
         apiToken,
-        scanConfig.env,
+        mergedScanEnv,
       );
       entry.scanned = true;
       log.info("Scan complete, uploading report...");
@@ -273,4 +277,18 @@ function cliInstallConfig(): CliInstallConfig {
 
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseScanEnv(input: string): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const line of input.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    const value = trimmed.slice(eq + 1);
+    if (key) result[key] = value;
+  }
+  return result;
 }
