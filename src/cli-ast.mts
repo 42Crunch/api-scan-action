@@ -44,8 +44,6 @@ export async function scan(
 
   const scanconfString = await readFile(scanconfFile, { encoding: "utf8" });
 
-  console.log(`Writing bundled OpenAPI spec to ${oasFilename}`, oasString);
-
   await writeFile(oasFilename, oasString, { encoding: "utf8" });
   await writeFile(scanconfFilename, scanconfString, { encoding: "utf8" });
 
@@ -78,10 +76,7 @@ export async function scan(
     maxBuffer: execMaxBuffer,
   });
 
-  console.log(output.stdout);
-
   const scanDirContents = await readdir(scanDir);
-  console.log(`Contents of ${scanDir}:`, scanDirContents);
 
   return readFile(reportFilename);
 }
