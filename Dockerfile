@@ -1,3 +1,6 @@
+ARG CACHE_BUST
+RUN echo $CACHE_BUST
+
 FROM node:22-alpine3.21 AS builder
 COPY . /build
 WORKDIR /build
