@@ -28,6 +28,7 @@ export async function scan(
   cli: InstalledCli,
   platformUrl: string,
   apiToken: string,
+  env: Record<string, string>,
 ): Promise<Buffer> {
   const [bundled, bundlingError] = await bundle(rootDir, apiFile);
   if (bundlingError) {
@@ -62,7 +63,7 @@ export async function scan(
     "--enrich=false",
   ];
 
-  const scanEnv: Record<string, string> = {};
+  const scanEnv: Record<string, string> = { ...env };
 
   scanEnv["API_KEY"] = apiToken;
   scanEnv["PLATFORM_HOST"] = platformUrl;
@@ -86,6 +87,7 @@ export async function createScanConfigWithCliBinary(
   oasContent: string,
   tags: string[],
   cli: InstalledCli,
+  env: Record<string, string>,
 ): Promise<string> {
   const scanDir = await mkdtemp(join(tmpDir, "scan-conf-"));
   const oasFilename = join(scanDir, "openapi.json");
@@ -114,6 +116,7 @@ export async function createScanConfigWithCliBinary(
   await asyncExecFile(cli.location, args, {
     cwd: scanDir,
     windowsHide: true,
+    env: Object.keys(env).length > 0 ? env : undefined,
     maxBuffer: execMaxBuffer,
   });
 

@@ -86,7 +86,7 @@ function cliInstallConfig(): CliInstallConfig {
   const log = logger(logLevel);
   const config = cliInstallConfig();
 
-  const [auditOptions, auditConfig] = readConfig({
+  const [auditOptions, auditConfig, scanConfig] = readConfig({
     rootDir,
     platformUrl,
     apiToken,
@@ -198,6 +198,7 @@ function cliInstallConfig(): CliInstallConfig {
         JSON.stringify(bundled[0]),
         tags,
         installed,
+        scanConfig.env,
       );
 
       await copyFile(generatedConfigFile, scanConfPath);
@@ -235,6 +236,7 @@ function cliInstallConfig(): CliInstallConfig {
         installed,
         platformUrl,
         apiToken,
+        scanConfig.env,
       );
       entry.scanned = true;
       log.info("Scan complete, uploading report...");

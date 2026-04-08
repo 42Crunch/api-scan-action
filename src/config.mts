@@ -99,6 +99,10 @@ export type CollectionsAuditConfig = {
 
 export type AuditConfig = ClassicAuditConfig | CollectionsAuditConfig;
 
+export type ScanTaskConfig = {
+  env: Record<string, string>;
+};
+
 export type AuditOptions = {
   referer: string;
   userAgent: string;
@@ -406,6 +410,19 @@ function buildAuditConfig(
   };
 }
 
+function buildScanConfig(
+  rootDir: string,
+  reference: Reference,
+  logger: Logger
+): ScanTaskConfig {
+  const raw = readRawConfig(rootDir, logger);
+  if (!raw?.scan) {
+    return { env: {} };
+  }
+  const task = matchTaskConfig(reference, raw.scan, logger);
+  return { env: task?.env ?? {} };
+}
+
 // ============================================================
 // Tag parsing — from cicd-core/src/tags.ts
 // ============================================================
@@ -427,7 +444,9 @@ function parseTags(tags: string[] | undefined): AuditTag[] {
 // Main export
 // ============================================================
 
-export function readConfig(inputs: ConfigInputs): [AuditOptions, AuditConfig] {
+export function readConfig(
+  inputs: ConfigInputs
+): [AuditOptions, AuditConfig, ScanTaskConfig] {
   if (!inputs.rootDir) {
     throw new Error("The root directory must be specified");
   }
@@ -462,6 +481,12 @@ export function readConfig(inputs: ConfigInputs): [AuditOptions, AuditConfig] {
     inputs.rootDir,
     inputs.reference,
     minScore,
+    inputs.logger
+  );
+
+  const scanConfig = buildScanConfig(
+    inputs.rootDir,
+    inputs.reference,
     inputs.logger
   );
 
@@ -505,5 +530,5 @@ export function readConfig(inputs: ConfigInputs): [AuditOptions, AuditConfig] {
     skipLocalChecks: inputs.skipLocalChecks,
   };
 
-  return [options, config];
+  return [options, config, scanConfig];
 }
