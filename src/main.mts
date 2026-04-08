@@ -16,9 +16,9 @@ export type CliAst = {
 export async function runCli(cli: CliAst, logger: Logger): Promise<void> {
   const { stdout, stderr } = await asyncExecFile(cli.location, ["--version"]);
   if (stdout) {
-    logger.info(stdout.trim());
+    //logger.info(stdout.trim());
   }
   if (stderr) {
-    logger.info(stderr.trim());
+    //logger.info(stderr.trim());
   }
 }
