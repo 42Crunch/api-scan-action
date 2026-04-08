@@ -168,7 +168,7 @@ const DEFAULT_SEARCH = [
 function readSchema(): object {
   const schemaPath = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
-    "schema.json"
+    "schema.json",
   );
   return JSON.parse(fs.readFileSync(schemaPath, "utf-8"));
 }
@@ -186,13 +186,13 @@ function readRawConfig(rootDir: string, logger: Logger): any {
     return null;
   }
 
-  logger.debug(`Reading config file '${confFile}' in '${rootDir}'`);
+  logger.debug(`Reading config file foo '${confFile}' in '${rootDir}'`);
   let config: any;
   try {
     config = parseYaml(rootDir, confFile);
   } catch (ex) {
     throw new Error(
-      `Failed to parse configuration file, please check YAML syntax: ${ex}`
+      `Failed to parse configuration file, please check YAML syntax: ${ex}`,
     );
   }
 
@@ -204,8 +204,8 @@ function readRawConfig(rootDir: string, logger: Logger): any {
       `Invalid configuration file, schema check failed: ${JSON.stringify(
         validate.errors,
         null,
-        2
-      )}`
+        2,
+      )}`,
     );
   }
 
@@ -215,7 +215,7 @@ function readRawConfig(rootDir: string, logger: Logger): any {
 function matchTaskConfig(
   reference: Reference,
   config: any,
-  logger: Logger
+  logger: Logger,
 ): any {
   if (reference.branch) {
     return findTaskConfig(
@@ -223,7 +223,7 @@ function matchTaskConfig(
       config?.branches,
       config?.default,
       "branch",
-      logger
+      logger,
     );
   } else if (reference.tag) {
     return findTaskConfig(
@@ -231,7 +231,7 @@ function matchTaskConfig(
       config?.tags,
       config?.default,
       "tag",
-      logger
+      logger,
     );
   } else if (reference.pr) {
     return findTaskConfig(
@@ -239,7 +239,7 @@ function matchTaskConfig(
       config?.prs,
       config?.default,
       "prs",
-      logger
+      logger,
     );
   }
   throw new Error("No branch, tag or PR is known");
@@ -250,7 +250,7 @@ function findTaskConfig(
   container: any,
   defaultEntry: any,
   containerName: string,
-  logger: Logger
+  logger: Logger,
 ): any {
   if (container) {
     const patterns = Object.keys(container).sort((a, b) => b.length - a.length);
@@ -258,24 +258,24 @@ function findTaskConfig(
       const isMatch = picomatch(pattern);
       if (isMatch(name)) {
         logger.debug(
-          `Matched ${containerName} name '${name}' to pattern '${pattern}'`
+          `Matched ${containerName} name '${name}' to pattern '${pattern}'`,
         );
         return container[pattern];
       }
       logger.debug(
-        `No match for ${containerName} name '${name}' and pattern '${pattern}'`
+        `No match for ${containerName} name '${name}' and pattern '${pattern}'`,
       );
     }
   }
   logger.debug(
-    `No configuration found for ${containerName} name '${name}', using default`
+    `No configuration found for ${containerName} name '${name}', using default`,
   );
   return defaultEntry ?? {};
 }
 
 function readFailureConditions(
   minScore: number | undefined,
-  conditions: any
+  conditions: any,
 ): FailureConditions {
   const defaultConditions: FailureConditions = {
     invalid_contract: true,
@@ -309,7 +309,7 @@ function readDiscovery(discovery: any): Discovery | undefined {
 
 function readMapped(
   rootDir: string,
-  mappedFiles: Record<string, string> | undefined
+  mappedFiles: Record<string, string> | undefined,
 ): FileApiIdMap {
   const fileMap: FileApiIdMap = {};
   if (!mappedFiles) return fileMap;
@@ -318,17 +318,17 @@ function readMapped(
   for (const [filename, id] of Object.entries(mappedFiles)) {
     if (!fs.existsSync(path.join(rootDir, filename))) {
       throw new Error(
-        `File "${filename}" in the 'mapping' section does not exist.`
+        `File "${filename}" in the 'mapping' section does not exist.`,
       );
     }
     if (!UUID_REGEX.test(id)) {
       throw new Error(
-        `API ID for "${filename}" in the 'mapping' section is not a valid UUID.`
+        `API ID for "${filename}" in the 'mapping' section is not a valid UUID.`,
       );
     }
     if (uniqueIds[id]) {
       throw new Error(
-        `Duplicate API ID in mappings: "${uniqueIds[id]}" and "${filename}" both map to ${id}`
+        `Duplicate API ID in mappings: "${uniqueIds[id]}" and "${filename}" both map to ${id}`,
       );
     }
     uniqueIds[id] = filename;
@@ -338,7 +338,7 @@ function readMapped(
 }
 
 function readTeams(
-  teams: Record<string, any> | undefined
+  teams: Record<string, any> | undefined,
 ): Record<string, Team> | undefined {
   if (!teams) return undefined;
   const result: Record<string, Team> = {};
@@ -355,7 +355,7 @@ function readTeams(
 }
 
 function readCollections(
-  collections: Record<string, any>
+  collections: Record<string, any>,
 ): Record<string, Collection> {
   const result: Record<string, Collection> = {};
   for (const [name, col] of Object.entries(collections)) {
@@ -376,7 +376,7 @@ function buildAuditConfig(
   rootDir: string,
   reference: Reference,
   minScore: number | undefined,
-  logger: Logger
+  logger: Logger,
 ): AuditConfig {
   const raw = readRawConfig(rootDir, logger);
 
@@ -413,7 +413,7 @@ function buildAuditConfig(
 function buildScanConfig(
   rootDir: string,
   reference: Reference,
-  logger: Logger
+  logger: Logger,
 ): ScanTaskConfig {
   const raw = readRawConfig(rootDir, logger);
   if (!raw?.scan) {
@@ -435,7 +435,7 @@ function parseTags(tags: string[] | undefined): AuditTag[] {
       return { categoryName: parts[0], tagName: parts[1] };
     }
     throw new Error(
-      `Cannot parse tag: "${tagString}" — expected "category:name" format`
+      `Cannot parse tag: "${tagString}" — expected "category:name" format`,
     );
   });
 }
@@ -445,7 +445,7 @@ function parseTags(tags: string[] | undefined): AuditTag[] {
 // ============================================================
 
 export function readConfig(
-  inputs: ConfigInputs
+  inputs: ConfigInputs,
 ): [AuditOptions, AuditConfig, ScanTaskConfig] {
   if (!inputs.rootDir) {
     throw new Error("The root directory must be specified");
@@ -473,7 +473,9 @@ export function readConfig(
   if (inputs.minScore !== undefined && inputs.minScore !== "") {
     minScore = parseInt(inputs.minScore, 10);
     if (isNaN(minScore) || minScore < 0 || minScore > 100) {
-      throw new Error('Invalid value for "minScore", must be between 0 and 100');
+      throw new Error(
+        'Invalid value for "minScore", must be between 0 and 100',
+      );
     }
   }
 
@@ -481,13 +483,13 @@ export function readConfig(
     inputs.rootDir,
     inputs.reference,
     minScore,
-    inputs.logger
+    inputs.logger,
   );
 
   const scanConfig = buildScanConfig(
     inputs.rootDir,
     inputs.reference,
-    inputs.logger
+    inputs.logger,
   );
 
   const inputTagStrings =
@@ -497,10 +499,10 @@ export function readConfig(
     new Set(inputTagStrings).size !== inputTagStrings.length
   ) {
     const dupes = inputTagStrings.filter(
-      (t, i) => inputTagStrings.indexOf(t) !== i
+      (t, i) => inputTagStrings.indexOf(t) !== i,
     );
     throw new Error(
-      `Specified tags must be unique. Duplicates: ${dupes.join(", ")}`
+      `Specified tags must be unique. Duplicates: ${dupes.join(", ")}`,
     );
   }
 
