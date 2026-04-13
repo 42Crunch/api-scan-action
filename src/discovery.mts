@@ -1,3 +1,5 @@
+import { join } from "path";
+import { access } from "node:fs/promises";
 import { globby } from "globby";
 import { isOpenAPI } from "./parse.mjs";
 import {
@@ -44,6 +46,16 @@ export type DiscoveryResult = {
   unmatched: string[];
 };
 
+export type MappedApi = {
+  filename: string;
+  apiId: string;
+};
+
+export type MappedApisResult = {
+  matched: MappedApi[];
+  missing: string[];
+};
+
 // Copied from cicd-core/src/util.ts makeTechnicalCollectionName
 function makeTechnicalCollectionName(repoName: string, reference: Reference): string {
   if (reference.branch) return `${repoName}@@${reference.branch}`;
@@ -51,16 +63,35 @@ function makeTechnicalCollectionName(repoName: string, reference: Reference): st
   return `${repoName}@@PR:${reference.pr!.id}`;
 }
 
+export async function findMappedApis(
+  rootDir: string,
+  mappedFiles: FileApiIdMap,
+  logger: Logger,
+): Promise<MappedApisResult> {
+  const matched: MappedApi[] = [];
+  const missing: string[] = [];
+  for (const [filename, apiId] of Object.entries(mappedFiles)) {
+    try {
+      await access(join(rootDir, filename));
+      matched.push({ filename, apiId });
+    } catch {
+      logger.warning(`Mapped file not found: ${filename}`);
+      missing.push(filename);
+    }
+  }
+  return { matched, missing };
+}
+
 export async function findDiscoveredApis(
   options: DiscoveryOptions,
   search: string[],
-  mappedFiles: FileApiIdMap,
+  excludedFiles: Set<string>,
   logger: Logger,
 ): Promise<DiscoveryResult> {
   const candidates = await globby(search, { cwd: options.rootDir });
 
   const filtered = candidates.filter((filename) => {
-    if (mappedFiles[filename]) {
+    if (excludedFiles.has(filename)) {
       logger.debug(`Skipping mapped file: ${filename}`);
       return false;
     }

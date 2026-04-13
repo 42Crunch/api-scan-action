@@ -24,7 +24,7 @@ import {
 import { createScanConfigWithCliBinary, scan } from "./cli-ast.mjs";
 import { uploadReport } from "./upload-report.mjs";
 import { readConfig, type ClassicAuditConfig } from "./config.mjs";
-import { findDiscoveredApis, type DiscoveryOptions } from "./discovery.mjs";
+import { findMappedApis, findDiscoveredApis, type DiscoveryOptions } from "./discovery.mjs";
 import {
   type FileScanMap,
   type ScanApiFound,
@@ -112,26 +112,34 @@ function cliInstallConfig(): CliInstallConfig {
     reference: auditOptions.reference,
   };
 
-  const discoveryResult = await findDiscoveredApis(
-    discoveryOptions,
-    classicConfig.discovery?.search ?? [],
+  const mappedResult = await findMappedApis(
+    auditOptions.rootDir,
     classicConfig.mappedFiles ?? {},
     log,
   );
 
+  const discoveredResult = await findDiscoveredApis(
+    discoveryOptions,
+    classicConfig.discovery?.search ?? [],
+    new Set(mappedResult.matched.map((m) => m.filename)),
+    log,
+  );
+
   log.info(
-    `Found ${discoveryResult.matched.length} matched API(s), ${discoveryResult.unmatched.length} unmatched`,
+    `Found ${mappedResult.matched.length} mapped API(s), ` +
+    `${discoveredResult.matched.length} discovered API(s), ` +
+    `${discoveredResult.unmatched.length} unmatched`,
   );
 
   const installed = await findInstalledCli(config);
 
   const scanFiles: FileScanMap = new Map();
 
-  for (const filename of discoveryResult.unmatched) {
+  for (const filename of [...mappedResult.missing, ...discoveredResult.unmatched]) {
     scanFiles.set(filename, { found: false });
   }
 
-  for (const { apiId, filename } of discoveryResult.matched) {
+  for (const { apiId, filename } of [...mappedResult.matched, ...discoveredResult.matched]) {
     const entry: ScanApiFound = {
       apiId,
       found: true,
