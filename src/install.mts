@@ -35,7 +35,7 @@ function cliInstallConfig(): CliInstallConfig {
   const log = logger(logLevel);
   const config = cliInstallConfig();
 
-  console.log(`In install action ${config.temp} ${config.location}`);
+  log.info(`Starting install action (temp: ${config.temp}, location: ${config.location})`);
 
   const installed = await findInstalledCli(config);
   const currentVersion = installed?.version ?? "0.0.0";

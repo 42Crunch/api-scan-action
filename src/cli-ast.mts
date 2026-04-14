@@ -17,6 +17,7 @@ import { bundle } from "./parse.mjs";
 import { join, dirname } from "path";
 import { execFile } from "node:child_process";
 import { promisify } from "util";
+import type { Logger } from "@xliic/cicd-core-node";
 
 const asyncExecFile = promisify(execFile);
 
@@ -29,6 +30,7 @@ export async function scan(
   platformUrl: string,
   apiToken: string,
   env: Record<string, string>,
+  logger: Logger,
 ): Promise<Buffer> {
   const [bundled, bundlingError] = await bundle(rootDir, apiFile);
   if (bundlingError) {
@@ -68,6 +70,11 @@ export async function scan(
   scanEnv["API_KEY"] = apiToken;
   scanEnv["PLATFORM_HOST"] = platformUrl;
 
+  logger.info(`Running: ${cli.location} ${args.join(" ")}`);
+  logger.debug(`Working directory: ${scanDir}`);
+  const logEnv = { ...scanEnv, API_KEY: "***" };
+  logger.debug(`Environment: ${JSON.stringify(logEnv)}`);
+
   const execMaxBuffer = 1024 * 1024 * 20; // 20MB
 
   const output = await asyncExecFile(cli.location, args, {
@@ -76,6 +83,13 @@ export async function scan(
     env: scanEnv,
     maxBuffer: execMaxBuffer,
   });
+
+  if (output.stdout) {
+    logger.debug(`stdout: ${output.stdout.trim()}`);
+  }
+  if (output.stderr) {
+    logger.debug(`stderr: ${output.stderr.trim()}`);
+  }
 
   const scanDirContents = await readdir(scanDir);
 
@@ -88,6 +102,7 @@ export async function createScanConfigWithCliBinary(
   tags: string[],
   cli: InstalledCli,
   env: Record<string, string>,
+  logger: Logger,
 ): Promise<string> {
   const scanDir = await mkdtemp(join(tmpDir, "scan-conf-"));
   const oasFilename = join(scanDir, "openapi.json");
@@ -111,14 +126,27 @@ export async function createScanConfigWithCliBinary(
 
   await writeFile(oasFilename, oasContent, { encoding: "utf8" });
 
+  logger.debug(`Running: ${cli.location} ${args.join(" ")}`);
+  logger.debug(`Working directory: ${scanDir}`);
+  if (Object.keys(env).length > 0) {
+    logger.debug(`Environment: ${JSON.stringify(env)}`);
+  }
+
   const execMaxBuffer = 1024 * 1024 * 20; // 20MB
 
-  await asyncExecFile(cli.location, args, {
+  const output = await asyncExecFile(cli.location, args, {
     cwd: scanDir,
     windowsHide: true,
     env: Object.keys(env).length > 0 ? env : undefined,
     maxBuffer: execMaxBuffer,
   });
+
+  if (output.stdout) {
+    logger.debug(`stdout: ${output.stdout.trim()}`);
+  }
+  if (output.stderr) {
+    logger.debug(`stderr: ${output.stderr.trim()}`);
+  }
 
   const scanconfigFilename = join(scanDir, "scanconfig.json");
   return scanconfigFilename;

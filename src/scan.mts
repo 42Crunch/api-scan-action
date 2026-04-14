@@ -211,6 +211,7 @@ function cliInstallConfig(): CliInstallConfig {
         tags,
         installed,
         mergedScanEnv,
+        log,
       );
 
       await copyFile(generatedConfigFile, scanConfPath);
@@ -249,6 +250,7 @@ function cliInstallConfig(): CliInstallConfig {
         platformUrl,
         apiToken,
         mergedScanEnv,
+        log,
       );
       entry.scanned = true;
       log.info("Scan complete, uploading report...");
