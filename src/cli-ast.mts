@@ -77,18 +77,24 @@ export async function scan(
 
   const execMaxBuffer = 1024 * 1024 * 20; // 20MB
 
-  const output = await asyncExecFile(cli.location, args, {
-    cwd: scanDir,
-    windowsHide: true,
-    env: scanEnv,
-    maxBuffer: execMaxBuffer,
-  });
-
-  if (output.stdout) {
-    logger.debug(`stdout: ${output.stdout.trim()}`);
-  }
-  if (output.stderr) {
-    logger.debug(`stderr: ${output.stderr.trim()}`);
+  try {
+    const output = await asyncExecFile(cli.location, args, {
+      cwd: scanDir,
+      windowsHide: true,
+      env: scanEnv,
+      maxBuffer: execMaxBuffer,
+    });
+    if (output.stdout) {
+      logger.debug(`stdout: ${output.stdout.trim()}`);
+    }
+    if (output.stderr) {
+      logger.debug(`stderr: ${output.stderr.trim()}`);
+    }
+  } catch (err) {
+    const execErr = err as { stdout?: string; stderr?: string; code?: number | string; message: string };
+    if (execErr.stdout) logger.error(`stdout: ${execErr.stdout.trim()}`);
+    if (execErr.stderr) logger.error(`stderr: ${execErr.stderr.trim()}`);
+    throw new Error(`42c-ast scan run failed (exit code ${execErr.code ?? "unknown"}): ${execErr.message}`);
   }
 
   const scanDirContents = await readdir(scanDir);
@@ -134,18 +140,24 @@ export async function createScanConfigWithCliBinary(
 
   const execMaxBuffer = 1024 * 1024 * 20; // 20MB
 
-  const output = await asyncExecFile(cli.location, args, {
-    cwd: scanDir,
-    windowsHide: true,
-    env: Object.keys(env).length > 0 ? env : undefined,
-    maxBuffer: execMaxBuffer,
-  });
-
-  if (output.stdout) {
-    logger.debug(`stdout: ${output.stdout.trim()}`);
-  }
-  if (output.stderr) {
-    logger.debug(`stderr: ${output.stderr.trim()}`);
+  try {
+    const output = await asyncExecFile(cli.location, args, {
+      cwd: scanDir,
+      windowsHide: true,
+      env: Object.keys(env).length > 0 ? env : undefined,
+      maxBuffer: execMaxBuffer,
+    });
+    if (output.stdout) {
+      logger.debug(`stdout: ${output.stdout.trim()}`);
+    }
+    if (output.stderr) {
+      logger.debug(`stderr: ${output.stderr.trim()}`);
+    }
+  } catch (err) {
+    const execErr = err as { stdout?: string; stderr?: string; code?: number | string; message: string };
+    if (execErr.stdout) logger.error(`stdout: ${execErr.stdout.trim()}`);
+    if (execErr.stderr) logger.error(`stderr: ${execErr.stderr.trim()}`);
+    throw new Error(`42c-ast scan conf generate failed (exit code ${execErr.code ?? "unknown"}): ${execErr.message}`);
   }
 
   const scanconfigFilename = join(scanDir, "scanconfig.json");

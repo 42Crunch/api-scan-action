@@ -15,11 +15,18 @@ export type CliAst = {
 
 export async function runCli(cli: CliAst, logger: Logger): Promise<void> {
   logger.info(`Running: ${cli.location} --version`);
-  const { stdout, stderr } = await asyncExecFile(cli.location, ["--version"]);
-  if (stdout) {
-    logger.info(stdout.trim());
-  }
-  if (stderr) {
-    logger.debug(stderr.trim());
+  try {
+    const { stdout, stderr } = await asyncExecFile(cli.location, ["--version"]);
+    if (stdout) {
+      logger.info(stdout.trim());
+    }
+    if (stderr) {
+      logger.debug(stderr.trim());
+    }
+  } catch (err) {
+    const execErr = err as { stdout?: string; stderr?: string; code?: number | string; message: string };
+    if (execErr.stdout) logger.error(execErr.stdout.trim());
+    if (execErr.stderr) logger.error(execErr.stderr.trim());
+    throw new Error(`42c-ast --version failed (exit code ${execErr.code ?? "unknown"}): ${execErr.message}`);
   }
 }

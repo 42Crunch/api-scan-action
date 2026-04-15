@@ -283,7 +283,9 @@ function cliInstallConfig(): CliInstallConfig {
   if (result.failures > 0) {
     core.setFailed(`${result.failures} API(s) failed the SQG check`);
   }
-})();
+})().catch((err) => {
+  core.setFailed(err instanceof Error ? err.message : String(err));
+});
 
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));

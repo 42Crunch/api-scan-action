@@ -54,4 +54,6 @@ function cliInstallConfig(): CliInstallConfig {
   } else {
     throw new Error("No 42c-ast binary available and no update found");
   }
-})();
+})().catch((err) => {
+  core.setFailed(err instanceof Error ? err.message : String(err));
+});
