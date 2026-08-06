@@ -33,6 +33,7 @@ import {
   displayScanReport,
 } from "./scan-result.mjs";
 
+const PLATFORM_SERVICE = "services.dev.42crunch.com:8001";
 
 function env(name: string): string {
   if (typeof process.env[name] === "undefined") {
@@ -76,7 +77,6 @@ function cliInstallConfig(): CliInstallConfig {
   const rootDirectory = core.getInput("root-directory", { required: false });
   const rootDir = resolve(process.cwd(), rootDirectory || ".");
   const scanEnvInput = core.getInput("scan-env", { required: false });
-  const platformServices = core.getInput("platform-services", { required: false }) || "services.42crunch.com:8001";
 
   const reference = getReference();
   if (!reference) {
@@ -254,7 +254,7 @@ function cliInstallConfig(): CliInstallConfig {
       );
       entry.scanned = true;
       log.info("Scan complete, uploading report...");
-      await uploadReport(platformServices, scanToken, reportBuffer, log);
+      await uploadReport(PLATFORM_SERVICE, scanToken, reportBuffer, log);
       entry.reportUploaded = true;
       await delay(5000); // wait for the platform to process the new report
 

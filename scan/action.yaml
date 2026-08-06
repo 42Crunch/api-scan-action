@@ -16,10 +16,6 @@ inputs:
     description: "Extra environment variables to pass to the scan process, one KEY=VALUE per line"
     required: false
     default: ""
-  platform-services:
-    description: "42Crunch platform services endpoint (host:port)"
-    required: false
-    default: "services.42crunch.com:8001"
 branding:
   icon: "eye"
   color: "purple"
