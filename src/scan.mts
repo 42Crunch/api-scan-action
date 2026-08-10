@@ -45,7 +45,6 @@ function getReference() {
   const apiToken = core.getInput("api-token", { required: false });
   const rootDirectory = core.getInput("root-directory", { required: false });
   const rootDir = resolve(process.cwd(), rootDirectory || ".");
-  const scanEnvInput = core.getInput("scan-env", { required: false });
   const userAgent = `GithubAction-CICD/2.0`;
 
   const reference = getReference();
@@ -78,7 +77,7 @@ function getReference() {
     cicdName: "github",
     cli: cli,
     tmpDir: env("RUNNER_TEMP"),
-    env: parseScanEnv(scanEnvInput),
+    env: process.env,
   });
 
   if (result.failures > 0) {
@@ -87,17 +86,3 @@ function getReference() {
 })().catch((err) => {
   core.setFailed(err instanceof Error ? err.message : String(err));
 });
-
-function parseScanEnv(input: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const line of input.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq === -1) continue;
-    const key = trimmed.slice(0, eq).trim();
-    const value = trimmed.slice(eq + 1);
-    if (key) result[key] = value;
-  }
-  return result;
-}

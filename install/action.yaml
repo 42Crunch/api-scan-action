@@ -1,5 +1,6 @@
 # action.yml
 name: "Install 42Crunch AST binary"
+description: "Install 42Crunch AST binary in the GitHub Actions runner"
 inputs:
   log-level:
     description: "Log level, one of: FATAL, ERROR, WARN, INFO, DEBUG"

@@ -1,5 +1,6 @@
 # action.yml
 name: "Scan using 42Crunch AST binary"
+description: "Scan using 42Crunch AST binary in the GitHub Actions runner"
 inputs:
   log-level:
     description: "Log level, one of: FATAL, ERROR, WARN, INFO, DEBUG"
@@ -12,10 +13,6 @@ inputs:
     description: "42Crunch platform URL"
     required: false
     default: "https://us.42crunch.cloud"
-  scan-env:
-    description: "Extra environment variables to pass to the scan process, one KEY=VALUE per line"
-    required: false
-    default: ""
 branding:
   icon: "eye"
   color: "purple"
