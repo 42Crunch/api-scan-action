@@ -17,6 +17,9 @@ inputs:
     description: "If set to true, the action will scan GraphQL APIs in addition to REST APIs. If set to false, the action will only scan REST APIs."
     required: false
     default: "false"
+  root-directory:
+    description: "Set the root directory for the plugin"
+    required: false
 
 branding:
   icon: "eye"
