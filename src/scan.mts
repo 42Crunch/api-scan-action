@@ -45,6 +45,8 @@ function getReference() {
   const apiToken = core.getInput("api-token", { required: false });
   const rootDirectory = core.getInput("root-directory", { required: false });
   const rootDir = resolve(process.cwd(), rootDirectory || ".");
+  const enableGraphql = core.getInput("enable-graphql") === "true";
+
   const userAgent = `GithubAction-CICD/2.0`;
 
   const reference = getReference();
@@ -78,6 +80,7 @@ function getReference() {
     cli: cli,
     tmpDir: env("RUNNER_TEMP"),
     env: process.env,
+    enableGraphql,
   });
 
   if (result.failures > 0) {

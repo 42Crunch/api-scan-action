@@ -13,6 +13,11 @@ inputs:
     description: "42Crunch platform URL"
     required: false
     default: "https://us.42crunch.cloud"
+  enable-graphql:
+    description: "If set to true, the action will scan GraphQL APIs in addition to REST APIs. If set to false, the action will only scan REST APIs."
+    required: false
+    default: "false"
+
 branding:
   icon: "eye"
   color: "purple"
