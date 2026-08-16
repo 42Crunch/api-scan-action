@@ -37,55 +37,67 @@ function getReference() {
 }
 
 (async () => {
-  const githubServerUrl = env("GITHUB_SERVER_URL");
-  const githubRepository = env("GITHUB_REPOSITORY");
-  const repositoryUrl = `${githubServerUrl}/${githubRepository}`;
-  const logLevel = core.getInput("log-level", { required: true });
-  const platformUrl = core.getInput("platform-url", { required: true });
-  const apiToken = core.getInput("api-token", { required: false });
-  const rootDirectory = core.getInput("root-directory", { required: false });
-  const rootDir = resolve(process.cwd(), rootDirectory || ".");
-  const enableGraphql = core.getInput("enable-graphql") === "true";
+  const ignoreNetworkErrors = core.getInput("ignore-network-errors") === "true";
+  try {
+    const githubServerUrl = env("GITHUB_SERVER_URL");
+    const githubRepository = env("GITHUB_REPOSITORY");
+    const repositoryUrl = `${githubServerUrl}/${githubRepository}`;
+    const logLevel = core.getInput("log-level", { required: true });
+    const platformUrl = core.getInput("platform-url", { required: true });
+    const apiToken = core.getInput("api-token", { required: false });
+    const rootDirectory = core.getInput("root-directory", { required: false });
+    const rootDir = resolve(process.cwd(), rootDirectory || ".");
+    const enableGraphql = core.getInput("enable-graphql") === "true";
+    const ignoreFailures = core.getInput("ignore-failures") === "true";
 
-  const userAgent = `GithubAction-CICD/2.0`;
+    const userAgent = `GithubAction-CICD/2.0`;
 
-  const reference = getReference();
-  if (!reference) {
-    core.setFailed("Unable to get the branch/tag/PR name");
-    return;
+    const reference = getReference();
+    if (!reference) {
+      core.setFailed("Unable to get the branch/tag/PR name");
+      return;
+    }
+
+    const log = logger(logLevel);
+
+    const cli = await cliFind(
+      {
+        location: join(env("GITHUB_WORKSPACE"), ".42crunch", "versions"),
+        temp: env("RUNNER_TEMP"),
+      },
+      log,
+    );
+
+    const result = await scan({
+      rootDir,
+      referer: repositoryUrl,
+      userAgent,
+      apiToken,
+      onboardingUrl:
+        "https://docs.42crunch.com/latest/content/tasks/integrate_github_actions.htm",
+      platformUrl,
+      logger: logger(logLevel),
+      reference,
+      repoName: repositoryUrl,
+      cicdName: "github",
+      cli: cli,
+      tmpDir: env("RUNNER_TEMP"),
+      env: process.env,
+      enableGraphql,
+    });
+
+    if (!ignoreFailures) {
+      if (result!.failures > 0) {
+        throw new Error(`${result.failures} API(s) failed the SQG check`);
+      }
+    }
+  } catch (ex) {
+    if (ignoreNetworkErrors && ex?.isNetworkError === true) {
+      core.info(ex.message);
+    } else {
+      core.setFailed(
+        `${ex.message} ${(ex?.code || "", ex?.response?.body || "")}`,
+      );
+    }
   }
-
-  const log = logger(logLevel);
-
-  const cli = await cliFind(
-    {
-      location: join(env("GITHUB_WORKSPACE"), ".42crunch", "versions"),
-      temp: env("RUNNER_TEMP"),
-    },
-    log,
-  );
-
-  const result = await scan({
-    rootDir,
-    referer: repositoryUrl,
-    userAgent,
-    apiToken,
-    onboardingUrl:
-      "https://docs.42crunch.com/latest/content/tasks/integrate_github_actions.htm",
-    platformUrl,
-    logger: logger(logLevel),
-    reference,
-    repoName: repositoryUrl,
-    cicdName: "github",
-    cli: cli,
-    tmpDir: env("RUNNER_TEMP"),
-    env: process.env,
-    enableGraphql,
-  });
-
-  if (result.failures > 0) {
-    core.setFailed(`${result.failures} API(s) failed the SQG check`);
-  }
-})().catch((err) => {
-  core.setFailed(err instanceof Error ? err.message : String(err));
-});
+})();
