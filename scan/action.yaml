@@ -32,6 +32,10 @@ inputs:
     description: "If set to 'true', disables all local failure conditions (like minimum score) and fails execution only if the criteria defined in SQGs are not met."
     required: false
     default: "false"
+  disable-log-redaction:
+    description: "If set to 'true', secrets such as tokens and credentials are not redacted in the logs. Use for troubleshooting only."
+    required: false
+    default: "false"
 
 branding:
   icon: "eye"

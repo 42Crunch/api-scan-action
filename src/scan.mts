@@ -44,6 +44,8 @@ function getReference() {
     const rootDir = resolve(process.cwd(), rootDirectory || ".");
     const enableGraphql = core.getInput("enable-graphql") === "true";
     const ignoreFailures = core.getInput("ignore-failures") === "true";
+    const disableLogRedaction =
+      core.getInput("disable-log-redaction") === "true";
 
     const userAgent = `GithubAction-CICD/2.0`;
 
@@ -79,6 +81,7 @@ function getReference() {
       tmpDir: env("RUNNER_TEMP"),
       env: process.env,
       enableGraphql,
+      disableLogRedaction,
     });
 
     if (!ignoreFailures) {
