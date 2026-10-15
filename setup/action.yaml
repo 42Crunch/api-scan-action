@@ -1,0 +1,32 @@
+# action.yml
+name: "Set up 42Crunch AST binary"
+description: "Download 42Crunch AST binary unless an up-to-date one is already present in install-dir"
+inputs:
+  log-level:
+    description: "Log level, one of: FATAL, ERROR, WARN, INFO, DEBUG"
+    required: false
+    default: "INFO"
+  install-dir:
+    description: "Directory for the 42c-ast binary, relative to the workspace. Must match between setup and scan steps."
+    required: false
+    default: ".42crunch/bin"
+  repository:
+    description: "URL of the repository with the 42c-ast manifest and binaries"
+    required: false
+    default: "https://repo.42crunch.com/downloads"
+outputs:
+  path:
+    description: "Path to the 42c-ast binary, relative to the workspace"
+  sha256:
+    description: "SHA256 of the installed 42c-ast binary, use it in the cache key"
+branding:
+  icon: "eye"
+  color: "purple"
+runs:
+  using: "docker"
+  image: "../Dockerfile"
+  entrypoint: '/sbin/tini'
+  args:
+    - '--'
+    - 'node'
+    - '/action/dist/setup.mjs'

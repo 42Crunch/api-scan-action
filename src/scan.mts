@@ -3,7 +3,7 @@
  Licensed under the GNU Affero General Public License version 3. See LICENSE.txt in the project root for license information.
 */
 
-import { join, resolve } from "path";
+import { resolve } from "path";
 
 import * as core from "@actions/core";
 
@@ -11,12 +11,7 @@ import { logger } from "./logger.mjs";
 
 import { scan, cliFind } from "@xliic/cicd-core-node";
 
-function env(name: string): string {
-  if (typeof process.env[name] === "undefined") {
-    throw new Error(`Environment variable ${name} is not set`);
-  }
-  return process.env[name]!;
-}
+import { env, cliInstallConfig } from "./util.mjs";
 
 function getReference() {
   const BRANCH_PREFIX = "refs/heads/";
@@ -60,13 +55,13 @@ function getReference() {
 
     const log = logger(logLevel);
 
-    const cli = await cliFind(
-      {
-        location: join(env("GITHUB_WORKSPACE"), ".42crunch", "versions"),
-        temp: env("RUNNER_TEMP"),
-      },
-      log,
-    );
+    const config = cliInstallConfig();
+    const cli = await cliFind(config, log);
+    if (!cli) {
+      throw new Error(
+        `42c-ast binary not found in ${config.location}, add 42Crunch/api-scan-action/setup step before the scan`,
+      );
+    }
 
     const result = await scan({
       rootDir,

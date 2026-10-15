@@ -6,6 +6,10 @@ inputs:
     description: "Log level, one of: FATAL, ERROR, WARN, INFO, DEBUG"
     required: false
     default: "INFO"
+  install-dir:
+    description: "Directory for the 42c-ast binary, relative to the workspace. Must match between setup and scan steps."
+    required: false
+    default: ".42crunch/bin"
   api-token:
     description: "The API token to access 42Crunch Platform. Follow hese steps to configure API_TOKEN https://docs.42crunch.com/latest/content/tasks/integrate_github_actions.htm"
     required: false
