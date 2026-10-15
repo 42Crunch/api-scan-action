@@ -35,7 +35,6 @@ function cliInstallConfig() {
 
   await ensureCliInstalled(
     "https://repo.42crunch.com/downloads",
-    "0.0.0",
     log,
     config,
   );
