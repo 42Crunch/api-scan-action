@@ -39,7 +39,7 @@ function getReference() {
     const repositoryUrl = `${githubServerUrl}/${githubRepository}`;
     const logLevel = core.getInput("log-level", { required: true });
     const platformUrl = core.getInput("platform-url", { required: true });
-    const apiToken = core.getInput("api-token", { required: false });
+    const apiToken = core.getInput("api-token", { required: true });
     const rootDirectory = core.getInput("root-directory", { required: false });
     const rootDir = resolve(process.cwd(), rootDirectory || ".");
     const enableGraphql = core.getInput("enable-graphql") === "true";

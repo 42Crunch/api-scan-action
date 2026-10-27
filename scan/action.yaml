@@ -11,8 +11,8 @@ inputs:
     required: false
     default: ".42crunch/bin"
   api-token:
-    description: "The API token to access 42Crunch Platform. Follow hese steps to configure API_TOKEN https://docs.42crunch.com/latest/content/tasks/integrate_github_actions.htm"
-    required: false
+    description: "The API token to access 42Crunch Platform. Follow these steps to configure API_TOKEN https://docs.42crunch.com/latest/content/tasks/integrate_github_actions.htm"
+    required: true
   platform-url:
     description: "42Crunch platform URL"
     required: false
