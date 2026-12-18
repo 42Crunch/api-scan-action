@@ -16,7 +16,8 @@
   "dependencies": {
     "@actions/core": "^3.0.1",
     "@octokit/core": "^7.0.8",
-    "@xliic/cicd-core-node": "^8.2.0"
+    "@xliic/cicd-core-node": "^8.2.0",
+    "global-agent": "^4.1.10"
   },
   "devDependencies": {
     "@types/node": "^24.1.0",

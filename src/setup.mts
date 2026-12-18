@@ -11,12 +11,15 @@ import { ensureCliInstalled } from "@xliic/cicd-core-node";
 
 import { logger } from "./logger.mjs";
 import { env, cliInstallConfig } from "./util.mjs";
+import { setupProxy } from "./proxy.mjs";
 
 (async () => {
   const logLevel = core.getInput("log-level", { required: true });
   const log = logger(logLevel);
   const repository = core.getInput("repository", { required: true });
   const config = cliInstallConfig();
+
+  setupProxy();
 
   log.info(
     `Starting setup action (repository: ${repository}, temp: ${config.temp}, location: ${config.location})`,

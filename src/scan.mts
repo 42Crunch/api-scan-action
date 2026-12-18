@@ -12,6 +12,7 @@ import { logger } from "./logger.mjs";
 import { scan, cliFind } from "@xliic/cicd-core-node";
 
 import { env, cliInstallConfig } from "./util.mjs";
+import { setupProxy } from "./proxy.mjs";
 
 function getReference() {
   const BRANCH_PREFIX = "refs/heads/";
@@ -56,6 +57,8 @@ function getReference() {
     }
 
     const log = logger(logLevel);
+
+    setupProxy();
 
     const config = cliInstallConfig();
     const cli = await cliFind(config, log);
