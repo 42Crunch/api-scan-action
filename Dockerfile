@@ -1,13 +1,9 @@
-ARG CACHE_BUST
-
 FROM node:24-alpine3.23 AS builder
-RUN echo $CACHE_BUST
 COPY . /build
 WORKDIR /build
 RUN npm ci && npm run build && npm prune --production
 
 FROM node:24-alpine3.23
-RUN echo $CACHE_BUST
 ENV NODE_ENV=production
 RUN apk add --no-cache tini
 
