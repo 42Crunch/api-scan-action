@@ -50,7 +50,7 @@ API Scan sends real requests to your API, so the API must be running and reachab
 The scan step passes its environment to `42c-ast`. Use the step's `env` block to set the values that the scan configuration reads from the environment, such as the address of the API under test, the credentials for its security schemes, or any variables used in the scan configuration:
 
 ```yaml
-      - uses: 42Crunch/api-scan-action/scan@v1
+      - uses: 42Crunch/api-scan-action@v1
         with:
           api-token: ${{ secrets.API_TOKEN }}
         env:
@@ -171,7 +171,7 @@ jobs:
       - uses: 42Crunch/api-scan-action/setup@v1
 
       # 3. Scan: scans every API that the audit uploaded
-      - uses: 42Crunch/api-scan-action/scan@v1
+      - uses: 42Crunch/api-scan-action@v1
         with:
           api-token: ${{ secrets.API_TOKEN }}
           platform-url: ${{ env.PLATFORM_URL }}
@@ -225,7 +225,7 @@ jobs:
           path: .42crunch/bin
           key: 42c-ast-${{ steps.setup.outputs.sha256 }}
 
-      - uses: 42Crunch/api-scan-action/scan@v1
+      - uses: 42Crunch/api-scan-action@v1
         with:
           api-token: ${{ secrets.API_TOKEN }}
           platform-url: ${{ env.PLATFORM_URL }}
@@ -249,7 +249,7 @@ If `42c-ast` is already available in `install-dir`, skip the setup step:
 
       # no setup step: the 42c-ast binary is already available
       # at tools/42c/42c-ast, relative to the workspace
-      - uses: 42Crunch/api-scan-action/scan@v1
+      - uses: 42Crunch/api-scan-action@v1
         with:
           api-token: ${{ secrets.API_TOKEN }}
           install-dir: tools/42c

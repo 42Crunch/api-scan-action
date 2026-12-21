@@ -1,5 +1,5 @@
 # action.yml
-name: "Scan using 42Crunch AST binary"
+name: "42Crunch API Scan"
 description: "Scan using 42Crunch AST binary in the GitHub Actions runner"
 inputs:
   log-level:
@@ -42,7 +42,7 @@ branding:
   color: "purple"
 runs:
   using: "docker"
-  image: "../Dockerfile"
+  image: "Dockerfile"
   entrypoint: '/sbin/tini'
   args:
     - '--'
