@@ -1,0 +1,50 @@
+# action.yml
+name: "42Crunch API Scan"
+description: "Scan using 42Crunch AST binary in the GitHub Actions runner"
+inputs:
+  log-level:
+    description: "Log level, one of: FATAL, ERROR, WARN, INFO, DEBUG"
+    required: false
+    default: "INFO"
+  install-dir:
+    description: "Directory for the 42c-ast binary, relative to the workspace. Must match between setup and scan steps."
+    required: false
+    default: ".42crunch/bin"
+  api-token:
+    description: "The API token to access 42Crunch Platform. Follow these steps to configure API_TOKEN https://docs.42crunch.com/latest/content/tasks/integrate_github_actions.htm"
+    required: true
+  platform-url:
+    description: "42Crunch platform URL"
+    required: false
+    default: "https://us.42crunch.cloud"
+  enable-graphql:
+    description: "If set to true, the action will scan GraphQL APIs in addition to REST APIs. If set to false, the action will only scan REST APIs."
+    required: false
+    default: "false"
+  root-directory:
+    description: "Set the root directory for the plugin"
+    required: false
+  ignore-network-errors:
+    description: "If set to 'true', forces to complete execution successfully even if a network error has occurred (such as a failure to connect to 42Crunch Platform, etc)."
+    required: false
+    default: "false"
+  ignore-failures:
+    description: "If set to 'true', forces to complete execution successfully even if some APIs are not found on the platform, fail to scan or do not pass the SQGs."
+    required: false
+    default: "false"
+  disable-log-redaction:
+    description: "If set to 'true', secrets such as tokens and credentials are not redacted in the logs. Use for troubleshooting only."
+    required: false
+    default: "false"
+
+branding:
+  icon: "eye"
+  color: "purple"
+runs:
+  using: "docker"
+  image: "Dockerfile"
+  entrypoint: '/sbin/tini'
+  args:
+    - '--'
+    - 'node'
+    - '/action/dist/scan.mjs'
